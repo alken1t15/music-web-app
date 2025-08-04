@@ -68,7 +68,7 @@ public class JWTFilter extends OncePerRequestFilter {
                 Authentication authentication = new UsernamePasswordAuthenticationToken(login, password);
                 Authentication authenticationUser = authenticationManager.authenticate(authentication);
                 if (authenticationUser.isAuthenticated()) {
-                    User user = repositoryUser.findByLogin(login).orElseThrow();
+                    User user = repositoryUser.findByEmail(login).orElseThrow();
                     if (user.getJwt() == null) {
                         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                         response.getWriter().write("Не правильный JWT токен");

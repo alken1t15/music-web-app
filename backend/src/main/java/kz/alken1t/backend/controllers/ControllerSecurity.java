@@ -52,7 +52,7 @@ public class ControllerSecurity {
             System.out.println("error");
             return null;
         }
-        User user = repositoryUser.findByLogin(loginAuth.getLogin()).orElseThrow();
+        User user = repositoryUser.findByEmail(loginAuth.getLogin()).orElseThrow();
         String jwt = jwtUtil.generateToken(loginAuth.getLogin(), loginAuth.getPassword());
         user.setJwt(jwt);
         repositoryUser.save(user);
