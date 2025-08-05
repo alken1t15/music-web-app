@@ -1,4 +1,4 @@
-package kz.alken1t.backend.security;
+package kz.alken1t.backend.service;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
