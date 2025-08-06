@@ -1,5 +1,9 @@
 package kz.alken1t.backend.controllers;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import kz.alken1t.backend.service.ServiceFile;
 import lombok.AllArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -18,11 +22,14 @@ import java.nio.file.Path;
 @RestController
 @RequestMapping("/file")
 @AllArgsConstructor
+@Tag(name = "Контроллер файлов",description = "Отвечает за работу с файлами")
 public class ControllerFile {
     private final ServiceFile serviceFile;
 
     @GetMapping("/get/{filename:.+}")
-    public ResponseEntity<Resource> getImage(@PathVariable String filename) throws IOException {
+    @Operation(summary = "Получение файла",description = "Получение музыки или картинки")
+    @SecurityRequirement(name = "JWT")
+    public ResponseEntity<Resource> getImage(@PathVariable @Parameter(description = "Название файла с расширением",required = true,example = "favorite.png") String filename) throws IOException {
 
         Path path = serviceFile.getFile(filename);
         if (path == null) {

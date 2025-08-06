@@ -14,7 +14,10 @@ insert into users (name, password, role, email)
 values ('alken1t', '$2a$12$zKw6Cqc.ng82Vl265A3kouQFEJ.Z6z9XVzjo1J2OVBNpGLd9soo.u', 'user', 'alex.0410@mail.ru');
 insert into users (name,  password, role, email)
 values ('Сергей Лазарев', '$2a$12$64eCZ1uo25bUDqm0u8pftOF350/OYisfszLn.PVR/7RT04N5K3jcC', 'user',
-        'fdsfs@gmail.com');
+        'lazarev@gmail.com');
+insert into users (name,  password, role, email)
+values ('Егор Крид', '$errerewrweggfdrwrwerwerewrwtwerewrew', 'user',
+        'krids@gmail.com');
 -- Таблица альбом
 create table album
 (
@@ -31,7 +34,9 @@ values ((select s.id from users s where s.name = 'Сергей Лазарев'),
         '11-07-2025');
 insert into album (user_id, name, img, release_date)
 values ((select s.id from users s where s.name = 'alken1t'), 'Favorite', 'favorite.png', CURRENT_DATE);
-
+insert into album (user_id, name, img, release_date)
+values ((select s.id from users s where s.name = 'Егор Крид'), 'Самая-самая', 'krid1.jpg',
+        '11-07-2025');
 -- Артисты которых указали со авторами в альбоме
 create table artist_album
 (
@@ -65,8 +70,24 @@ create table music
 );
 
 insert into music (user_id, album_id, name, img, file, ord)
-values ((select s.id from users s where s.name = 'Сергей Лазарев'), 1, 'Тут или Там', 'lazarev1.jpg',
+values ((select s.id from users s where s.name = 'Сергей Лазарев'), 1, 'Мы и Есть Любовь', 'lazarev1.jpg',
         'lazarev1.mp3', 1);
+insert into music (user_id, album_id, name, img, file, ord)
+values ((select s.id from users s where s.name = 'Сергей Лазарев'), 1, 'Голубоглазая', 'lazarev1.jpg',
+        'lazarev2.mp3', 2);
+insert into music (user_id, album_id, name, img, file, ord)
+values ((select s.id from users s where s.name = 'Сергей Лазарев'), 1, 'Безответно', 'lazarev1.jpg',
+        'lazarev3.mp3', 3);
+insert into music (user_id, album_id, name, img, file, ord)
+values ((select s.id from users s where s.name = 'Сергей Лазарев'), 1, 'Прощай, моя тоска', 'lazarev1.jpg',
+        'lazarev4.mp3', 4);
+insert into music (user_id, album_id, name, img, file, ord)
+values ((select s.id from users s where s.name = 'Сергей Лазарев'), 1, 'Тут или Там', 'lazarev1.jpg',
+        'lazarev5.mp3', 5);
+insert into music (user_id, album_id, name, img, file, ord)
+values ((select s.id from users s where s.name = 'Егор Крид'), 3, 'Самая-самая', 'krid1.jpg',
+        'krid1.mp3', 1);
+
 -- Артисты которых указали со авторами в музыке
 create table artist_music
 (

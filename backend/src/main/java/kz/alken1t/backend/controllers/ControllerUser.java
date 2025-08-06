@@ -1,6 +1,11 @@
 package kz.alken1t.backend.controllers;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.Min;
 import kz.alken1t.backend.dto.UserDTO;
 import kz.alken1t.backend.service.ServiceUser;
 import lombok.AllArgsConstructor;
@@ -10,11 +15,14 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/user")
 @AllArgsConstructor
+@Tag(name = "Контролер пользователь",description = "Получение пользователя и его данных")
 public class ControllerUser {
     private ServiceUser serviceUser;
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> profile(@PathVariable Long id) {
+    @Operation(summary = "Получение пользователя", description = "Получение профиля пользователя")
+    @SecurityRequirement(name = "JWT")
+    public ResponseEntity<?> profile(@PathVariable @Min(0) @Parameter(description = "айди пользователя", required = true, example = "1") Long id) {
         UserDTO userDTO = serviceUser.findById(id);
         if (userDTO == null) {
             return ResponseEntity.notFound().build();
