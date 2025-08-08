@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,30 +19,30 @@ public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    private String name;
+    private String username;
     private String password;
-    private String jwt;
     private String role;
     private String email;
-    // Альбомы которые создал пользователь
-    @OneToMany(mappedBy = "user",fetch = FetchType.LAZY,cascade = CascadeType.ALL)
-    private List<Album> albumsCreate;
-    // Артисты которых указали со авторами в альбоме
-    @ManyToMany(mappedBy = "artist")
-    private List<Album> albumsArtist;
-    // Альбомы которые добавил себе пользователь
-    @ManyToMany(mappedBy = "users")
-    private List<Album> albumsAdd;
-    // Музыка которую добавил сам пользователь
+    private LocalDate birthdate;
+    private String country;
+    @Column(name = "created_at")
+    private LocalDate createdAt;
     @OneToMany(mappedBy = "user")
-    private List<Music> musicsCreate;
-    // Артисты которых указали со авторами в музыке
-    @ManyToMany(mappedBy = "artists")
-    private List<Music> musicsArtist;
+    private List<Playlists> playlists;
+
 
     public User(String email, String password, String role) {
         this.email = email;
         this.password = password;
         this.role = role;
+    }
+
+    public User(String username, String password, String role, String email, LocalDate birthdate, String country) {
+        this.username = username;
+        this.password = password;
+        this.role = role;
+        this.email = email;
+        this.birthdate = birthdate;
+        this.country = country;
     }
 }

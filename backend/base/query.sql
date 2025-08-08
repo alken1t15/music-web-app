@@ -1,111 +1,166 @@
 create database music_web_app;
 -- Таблица пользователя
-create table users
+CREATE TABLE users
 (
-    id       serial primary key unique,
-    name     varchar not null default ('Anonymous') unique,
-    password varchar not null,
-    role     varchar not null,
-    email    varchar not null unique ,
-    jwt      text
+    id         SERIAL PRIMARY KEY,                 -- Уникальный ID пользователя
+    email      VARCHAR(255) UNIQUE NOT NULL,       -- Почта (уникальна)
+    username   VARCHAR(100) UNIQUE NOT NULL,       -- Имя пользователя
+    password   TEXT                NOT NULL,       -- Пароль
+    role       varchar             not null,       -- Роль
+    birthdate  DATE                not null,       -- Дата рождения
+    country    VARCHAR(50)         not null,       -- Страна
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP -- Дата регистрации
 );
 
-insert into users (name, password, role, email)
-values ('alken1t', '$2a$12$zKw6Cqc.ng82Vl265A3kouQFEJ.Z6z9XVzjo1J2OVBNpGLd9soo.u', 'user', 'alex.0410@mail.ru');
-insert into users (name,  password, role, email)
-values ('Сергей Лазарев', '$2a$12$64eCZ1uo25bUDqm0u8pftOF350/OYisfszLn.PVR/7RT04N5K3jcC', 'user',
-        'lazarev@gmail.com');
-insert into users (name,  password, role, email)
-values ('Егор Крид', '$errerewrweggfdrwrwerwerewrwtwerewrew', 'user',
-        'krids@gmail.com');
--- Таблица альбом
-create table album
+insert into users (username, password, role, email,birthdate,country)
+values ('alken1t', '$2a$12$zKw6Cqc.ng82Vl265A3kouQFEJ.Z6z9XVzjo1J2OVBNpGLd9soo.u', 'user', 'alex.0410@mail.ru','2004-08-12','Казахстан');
+-- 2. Артисты (только официальные)
+CREATE TABLE artists
 (
-    id           serial primary key unique,
-    user_id      int     not null,
-    name         varchar not null,
-    img          varchar not null,
-    release_date date    not null,
-    description  varchar,
-    foreign key (user_id) references users (id)
+    id         SERIAL PRIMARY KEY,                 -- Уникальный ID артиста
+    username   VARCHAR(255) NOT NULL,              -- Имя/название артиста
+    bio        TEXT,                               -- Биография
+    image_url  TEXT         NOT NULL,              -- Фото/обложка
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP -- Когда добавлен
 );
-insert into album (user_id, name, img, release_date)
-values ((select s.id from users s where s.name = 'Сергей Лазарев'), 'Мы и Есть Любовь', 'lazarev1.jpg',
+insert into artists (username, bio, image_url)
+values ('Сергей Лазарев', 'Я Лазарев', 'lazarev1.jpg');
+insert into artists (username, bio, image_url)
+values ('Егор Крид', 'Я Крид', 'krid1.jpg');
+-- 3. Альбомы
+CREATE TABLE albums
+(
+    id           SERIAL PRIMARY KEY,                            -- Уникальный ID альбома
+    artist_id    INT REFERENCES artists (id) ON DELETE CASCADE, -- Артист
+    title        VARCHAR(255) NOT NULL,                         -- Название альбома
+    release_date DATE         NOT NULL,                         -- Дата выпуска
+    cover_url    TEXT         NOT NULL,                         -- Обложка альбома
+    description  TEXT                                           -- Описание
+);
+
+insert into albums (artist_id, title, cover_url, release_date)
+values ((select s.id from artists s where  s.username = 'Сергей Лазарев'), 'Мы и Есть Любовь', 'lazarev1.jpg',
         '11-07-2025');
-insert into album (user_id, name, img, release_date)
-values ((select s.id from users s where s.name = 'alken1t'), 'Favorite', 'favorite.png', CURRENT_DATE);
-insert into album (user_id, name, img, release_date)
-values ((select s.id from users s where s.name = 'Егор Крид'), 'Самая-самая', 'krid1.jpg',
+insert into albums (artist_id, title, cover_url, release_date)
+values ((select s.id from artists s where s.username = 'Егор Крид'), 'Самая-самая', 'krid1.jpg',
         '11-07-2025');
--- Артисты которых указали со авторами в альбоме
-create table artist_album
+
+-- 4. Треки
+CREATE TABLE tracks
 (
-    id       serial primary key unique,
-    user_id  int not null,
-    album_id int not null,
-    foreign key (user_id) references users (id),
-    foreign key (album_id) references album (id)
-);
--- Альбомы которые добавил себе пользователь
-create table user_album
-(
-    id       serial primary key unique,
-    user_id  int not null,
-    album_id int not null,
-    foreign key (user_id) references users (id),
-    foreign key (album_id) references album (id)
+    id               SERIAL PRIMARY KEY,                                     -- Уникальный ID трека
+    album_id         INT          REFERENCES albums (id) ON DELETE SET NULL, -- Альбом (может быть null)
+    title            VARCHAR(255) NOT NULL,                                  -- Название трека
+    duration_sec     INT          NOT NULL,                                  -- Длительность (в секундах)
+    track_number     INT,                                                    -- Номер трека в альбоме
+    audio_url        TEXT,                                                   -- Ссылка на аудиофайл
+    cover_url        TEXT,                                                   -- Ссылка на обложку музыки
+    is_user_uploaded BOOLEAN DEFAULT FALSE,                                  -- Загружен пользователем?
+    uploaded_by      INT          REFERENCES users (id) ON DELETE SET NULL   -- Кто загрузил (если пользователь)
 );
 
-create table music
-(
-    id       serial primary key unique,
-    user_id  int     not null,
-    album_id int     not null,
-    name     varchar not null,
-    img      varchar not null,
-    file     varchar not null,
-    ord      int     not null,
-    foreign key (user_id) references users (id),
-    foreign key (album_id) references album (id)
-);
-
-insert into music (user_id, album_id, name, img, file, ord)
-values ((select s.id from users s where s.name = 'Сергей Лазарев'), 1, 'Мы и Есть Любовь', 'lazarev1.jpg',
+insert into tracks (album_id, title, duration_sec, cover_url, audio_url, track_number)
+values (1, 'Мы и Есть Любовь', 4323, 'lazarev1.jpg',
         'lazarev1.mp3', 1);
-insert into music (user_id, album_id, name, img, file, ord)
-values ((select s.id from users s where s.name = 'Сергей Лазарев'), 1, 'Голубоглазая', 'lazarev1.jpg',
+insert into tracks (album_id, title, duration_sec, cover_url, audio_url, track_number)
+values (1, 'Голубоглазая', 4323, 'lazarev1.jpg',
         'lazarev2.mp3', 2);
-insert into music (user_id, album_id, name, img, file, ord)
-values ((select s.id from users s where s.name = 'Сергей Лазарев'), 1, 'Безответно', 'lazarev1.jpg',
+insert into tracks (album_id, title, duration_sec, cover_url, audio_url, track_number)
+values (1, 'Безответно', 4323, 'lazarev1.jpg',
         'lazarev3.mp3', 3);
-insert into music (user_id, album_id, name, img, file, ord)
-values ((select s.id from users s where s.name = 'Сергей Лазарев'), 1, 'Прощай, моя тоска', 'lazarev1.jpg',
+insert into tracks (album_id, title, duration_sec, cover_url, audio_url, track_number)
+values (1, 'Прощай, моя тоска', 4323, 'lazarev1.jpg',
         'lazarev4.mp3', 4);
-insert into music (user_id, album_id, name, img, file, ord)
-values ((select s.id from users s where s.name = 'Сергей Лазарев'), 1, 'Тут или Там', 'lazarev1.jpg',
+insert into tracks (album_id, title, duration_sec, cover_url, audio_url, track_number)
+values (1, 'Тут или Там', 4323, 'lazarev1.jpg',
         'lazarev5.mp3', 5);
-insert into music (user_id, album_id, name, img, file, ord)
-values ((select s.id from users s where s.name = 'Егор Крид'), 3, 'Самая-самая', 'krid1.jpg',
+insert into tracks (album_id, title, duration_sec, cover_url, audio_url, track_number)
+values (2, 'Самая-самая', 4323, 'krid1.jpg',
         'krid1.mp3', 1);
 
--- Артисты которых указали со авторами в музыке
-create table artist_music
+-- 5. Связь треков и артистов (многие ко многим)
+CREATE TABLE track_artists
 (
-    id       serial primary key unique,
-    user_id  int not null,
-    music_id int not null,
-    foreign key (user_id) references users (id),
-    foreign key (music_id) references album (id)
-);
--- Песня которую добавили в альбом
-create table album_music
-(
-    id       serial primary key unique,
-    album_id int not null,
-    music_id int not null,
-    ord      int not null,
-    foreign key (album_id) references users (id),
-    foreign key (music_id) references album (id)
+    track_id  INT REFERENCES tracks (id) ON DELETE CASCADE,  -- Трек
+    artist_id INT REFERENCES artists (id) ON DELETE CASCADE, -- Артист
+    PRIMARY KEY (track_id, artist_id)
 );
 
-insert into album_music (album_id, music_id, ord) values (2,1,1);
+-- 6. Жанры
+CREATE TABLE genres
+(
+    id   SERIAL PRIMARY KEY,          -- Уникальный ID жанра
+    name VARCHAR(100) UNIQUE NOT NULL -- Название жанра (уникально)
+);
+
+-- 7. Связь треков и жанров (многие ко многим)
+CREATE TABLE track_genres
+(
+    track_id INT REFERENCES tracks (id) ON DELETE CASCADE, -- Трек
+    genre_id INT REFERENCES genres (id) ON DELETE CASCADE, -- Жанр
+    PRIMARY KEY (track_id, genre_id)
+);
+
+-- 8. Плейлисты
+CREATE TABLE playlists
+(
+    id         SERIAL PRIMARY KEY,                          -- Уникальный ID плейлиста
+    user_id    INT REFERENCES users (id) ON DELETE CASCADE, -- Владелец плейлиста
+    title      VARCHAR(255) NOT NULL,                       -- Название плейлиста
+    is_public  BOOLEAN   DEFAULT TRUE,                      -- Публичный ли плейлист
+    cover_url  TEXT,                                        -- Ссылка на обложку плейлиста
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP          -- Дата создания
+);
+insert into playlists (user_id, title, is_public, cover_url, created_at)
+values ((select s.id from users s where s.username = 'alken1t'), 'Favorite', true, 'favorite.png', CURRENT_DATE);
+
+-- 9. Связь треков и плейлистов
+CREATE TABLE playlist_tracks
+(
+    playlist_id INT REFERENCES playlists (id) ON DELETE CASCADE, -- Плейлист
+    track_id    INT REFERENCES tracks (id) ON DELETE CASCADE,    -- Трек
+    added_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,             -- Когда добавлен в плейлист
+    track_order INT,                                             -- Порядок трека (опционально)
+    PRIMARY KEY (playlist_id, track_id)
+);
+
+
+insert into playlist_tracks (playlist_id, track_id, added_at, track_order)
+values (1, 1, current_date, 1);
+
+-- 10. История прослушивания
+CREATE TABLE listening_history
+(
+    user_id   INT REFERENCES users (id) ON DELETE CASCADE,  -- Кто слушал
+    track_id  INT REFERENCES tracks (id) ON DELETE CASCADE, -- Что слушал
+    played_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,          -- Когда слушал
+    device    VARCHAR(100),                                 -- Устройство
+    PRIMARY KEY (user_id, track_id, played_at)
+);
+
+-- 11. Лайки
+CREATE TABLE likes
+(
+    user_id  INT REFERENCES users (id) ON DELETE CASCADE,  -- Кто лайкнул
+    track_id INT REFERENCES tracks (id) ON DELETE CASCADE, -- Какой трек
+    liked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,          -- Когда лайкнул
+    PRIMARY KEY (user_id, track_id)
+);
+
+-- 12. Подписки
+CREATE TABLE subscriptions
+(
+    user_id        INT PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE, -- Пользователь
+    plan_type      VARCHAR(50) DEFAULT 'free',                              -- Тип подписки: free / premium
+    started_at     TIMESTAMP   DEFAULT CURRENT_TIMESTAMP,                   -- Когда началась
+    expires_at     TIMESTAMP,                                               -- Когда закончится
+    payment_method VARCHAR(100)                                             -- Способ оплаты
+);
+
+-- Пользовательские плэйлисты
+CREATE TABLE saved_playlists (
+                                 user_id INT REFERENCES users(id) ON DELETE CASCADE,     -- Кто сохранил
+                                 playlist_id INT REFERENCES playlists(id) ON DELETE CASCADE, -- Какой плейлист
+                                 saved_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,           -- Когда сохранил
+                                 PRIMARY KEY (user_id, playlist_id)
+);

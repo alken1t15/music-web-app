@@ -2,9 +2,10 @@ package kz.alken1t.backend.service;
 
 import jakarta.annotation.Resource;
 import kz.alken1t.backend.dto.UserAuthDTO;
-import kz.alken1t.backend.entity.Album;
+import kz.alken1t.backend.entity.Playlists;
 import kz.alken1t.backend.entity.User;
 import kz.alken1t.backend.repository.RepositoryAlbum;
+import kz.alken1t.backend.repository.RepositoryPlaylists;
 import kz.alken1t.backend.repository.RepositoryUser;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -17,20 +18,17 @@ public class ServiceAuth {
     private RepositoryUser repositoryUser;
 
     @Resource
-    private RepositoryAlbum repositoryAlbum;
+    private RepositoryPlaylists repositoryPlaylists;
 
     @Resource
     private PasswordEncoder passwordEncoder;
 
     public void register(UserAuthDTO userAuthDTO) {
         userAuthDTO.setPassword(passwordEncoder.encode(userAuthDTO.getPassword()));
-        User user = new User();
-        user.setName(userAuthDTO.getName());
-        user.setEmail(userAuthDTO.getEmail());
-        user.setPassword(userAuthDTO.getPassword());
-        user.setRole("user");
+        User user = new User(userAuthDTO.getUsername(), userAuthDTO.getPassword(), "user", userAuthDTO.getEmail(), userAuthDTO.getBirthdate(), userAuthDTO.getCountry());
+        user.setCreatedAt(LocalDate.now());
         repositoryUser.save(user);
-        Album album = new Album("Favorite","favorite.png", LocalDate.now(), user);
-        repositoryAlbum.save(album);
+        Playlists playlist = new Playlists("Favorite", false, "favorite.png", LocalDate.now(), user);
+        repositoryPlaylists.save(playlist);
     }
 }

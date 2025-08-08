@@ -1,0 +1,24 @@
+package kz.alken1t.backend.service;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
+import kz.alken1t.backend.dto.AlbumDTO;
+import kz.alken1t.backend.entity.Albums;
+import kz.alken1t.backend.repository.RepositoryAlbum;
+import lombok.AllArgsConstructor;
+import org.springframework.stereotype.Service;
+
+@Service
+@AllArgsConstructor
+public class ServiceAlbum {
+    private RepositoryAlbum repositoryAlbum;
+
+    public AlbumDTO findById(Long id) {
+        Albums album = repositoryAlbum.findById(id).orElse(null);
+        if (album == null) return null;
+        AlbumDTO albumDTO = new AlbumDTO(album.getTitle(),album.getDescription(),album.getCoverUrl(),album.getReleaseDate());
+        album.getTracks().forEach(tracks -> tracks.setAlbum(null));
+        albumDTO.setTracks(album.getTracks());
+        return albumDTO;
+    }
+}
