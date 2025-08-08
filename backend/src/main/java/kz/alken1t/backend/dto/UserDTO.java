@@ -1,6 +1,6 @@
 package kz.alken1t.backend.dto;
 
-import kz.alken1t.backend.entity.Album;
+import kz.alken1t.backend.entity.Playlists;
 import lombok.*;
 
 import java.util.List;
@@ -13,8 +13,5 @@ import java.util.List;
 @EqualsAndHashCode
 public class UserDTO {
     private String name;
-    // Альбомы которые создал пользователь
-    private List<Album> albumsCreate;
-    // Альбомы которые добавил себе пользователь
-    private List<Album> albumsAdd;
+    private List<Playlists> playlists;
 }
