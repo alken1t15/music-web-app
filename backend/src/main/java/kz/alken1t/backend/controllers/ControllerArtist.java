@@ -2,10 +2,13 @@ package kz.alken1t.backend.controllers;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 import kz.alken1t.backend.dto.ArtistDTO;
 import kz.alken1t.backend.security.ServiceArtist;
 import org.springframework.http.ResponseEntity;
@@ -26,7 +29,9 @@ public class ControllerArtist {
     @GetMapping("/{id}")
     @Operation(summary = "Получение артиста",description = "Получение данных артиста")
     @SecurityRequirement(name = "JWT")
-    public ResponseEntity<?> getArtistById(@PathVariable @Parameter(example = "1") @Min(0) Long id) {
+    @ApiResponse(responseCode = "403",description = "Отказано в доступе")
+    @ApiResponse(responseCode = "404",description = "Артист не найден")
+    public ResponseEntity<?> getArtistById(@Valid @PathVariable @NotNull @Parameter(example = "1") @Min(0) Long id) {
         ArtistDTO artist = serviceArtist.findById(id);
         if (artist == null) {
             return ResponseEntity.notFound().build();

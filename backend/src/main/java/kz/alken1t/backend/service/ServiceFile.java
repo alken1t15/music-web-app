@@ -16,7 +16,6 @@ public class ServiceFile {
     public Path getFile(String filename) {
         String[] str = filename.split("\\.");
         if (str.length > 1) {
-            System.out.println(str[1]);
             if (str[1].equals("mp3")) {
                 return Paths.get(music + filename);
             } else if (str[1].equals("png")) {
