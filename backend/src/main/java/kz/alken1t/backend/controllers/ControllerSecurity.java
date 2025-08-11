@@ -1,10 +1,12 @@
 package kz.alken1t.backend.controllers;
 
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
 import kz.alken1t.backend.dto.UserAuthDTO;
+import kz.alken1t.backend.dto.UserRegisterDTO;
 import kz.alken1t.backend.security.JWTUtil;
 import kz.alken1t.backend.security.UserDetailsServiceImpl;
 import kz.alken1t.backend.service.ServiceAuth;
@@ -15,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping
-@Tag(name = "Контролер токена",description = "Авторизация или регистрация пользователя")
+@Tag(name = "Контролер токена", description = "Авторизация или регистрация пользователя")
 public class ControllerSecurity {
     @Resource
     private ServiceAuth serviceAuth;
@@ -28,15 +30,20 @@ public class ControllerSecurity {
 
 
     @PostMapping("/register")
-    @Operation(summary = "Регистрация пользователя",description = "Позволяет зарегистрировать пользователя")
-    public ResponseEntity<String> registerUser(@RequestBody UserAuthDTO user) {
-        serviceAuth.register(user);
-        return ResponseEntity.ok("User registered successfully");
+    @Operation(summary = "Регистрация пользователя", description = "Позволяет зарегистрировать пользователя")
+    @ApiResponse(responseCode = "400", description = "Были отправлены неверные данные")
+    public ResponseEntity<String> registerUser(@Valid @RequestBody UserRegisterDTO user) {
+        Boolean temp = serviceAuth.register(user);
+        if (temp == false) {
+            return ResponseEntity.status(400).body("Email или username заняты");
+        }
+        return ResponseEntity.ok("Пользователь зарегистрирован");
     }
 
     @PostMapping("/authenticate")
-    @Operation(summary = "Авторизация пользователя",description = "Позволяет получить токен")
-    public ResponseEntity<String> createJwtToken(@RequestBody UserAuthDTO user) {
+    @Operation(summary = "Авторизация пользователя", description = "Позволяет получить токен")
+    @ApiResponse(responseCode = "403", description = "Были отправлены неверные данные")
+    public ResponseEntity<String> createJwtToken(@Valid @RequestBody UserAuthDTO user) {
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(user.getEmail(), user.getPassword())
         );
