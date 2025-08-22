@@ -34,7 +34,7 @@ public class Tracks {
     @ManyToOne
     @JoinColumn(name = "album_id")
     private Albums album;
-
-
+    @OneToMany(mappedBy = "track")
+    private List<PlaylistTracks> playlistTracks;
 
 }

@@ -29,6 +29,8 @@ public class User {
     private LocalDate createdAt;
     @OneToMany(mappedBy = "user")
     private List<Playlists> playlists;
+    @Column(name = "image_url")
+    private String image;
 
 
     public User(String email, String password, String role) {
@@ -37,12 +39,13 @@ public class User {
         this.role = role;
     }
 
-    public User(String username, String password, String role, String email, LocalDate birthdate, String country) {
+    public User(String username, String password, String role, String email, LocalDate birthdate, String country, String image) {
         this.username = username;
         this.password = password;
         this.role = role;
         this.email = email;
         this.birthdate = birthdate;
         this.country = country;
+        this.image = image;
     }
 }

@@ -32,7 +32,7 @@ public class ServiceAuth {
         if (userIsHave != null) {
             return false;
         }
-        User user = new User(userAuthDTO.getUsername(), userAuthDTO.getPassword(), "user", userAuthDTO.getEmail(), userAuthDTO.getBirthdate(), userAuthDTO.getCountry());
+        User user = new User(userAuthDTO.getUsername(), userAuthDTO.getPassword(), "user", userAuthDTO.getEmail(), userAuthDTO.getBirthdate(), userAuthDTO.getCountry(),"favorite.png");
         user.setCreatedAt(LocalDate.now());
         repositoryUser.save(user);
         Playlists playlist = new Playlists("Favorite", false, "favorite.png", LocalDate.now(), user);

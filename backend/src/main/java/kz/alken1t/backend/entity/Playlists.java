@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Entity
 @Table(name = "playlists")
@@ -26,6 +27,8 @@ public class Playlists {
     @ManyToOne
     @JoinColumn(name = "user_id")
     private User user;
+    @OneToMany(mappedBy = "playlist")
+    private List<PlaylistTracks> playlistTracks;
 
     public Playlists(String title, Boolean isPublic, String coverUrl, LocalDate createdAt, User user) {
         this.title = title;
