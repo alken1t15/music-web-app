@@ -9,11 +9,16 @@ CREATE TABLE users
     role       varchar             not null,       -- Роль
     birthdate  DATE                not null,       -- Дата рождения
     country    VARCHAR(50)         not null,       -- Страна
+    image_url  TEXT         NOT NULL,              -- Фото профиля
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP -- Дата регистрации
 );
 
-insert into users (username, password, role, email,birthdate,country)
-values ('alken1t', '$2a$12$zKw6Cqc.ng82Vl265A3kouQFEJ.Z6z9XVzjo1J2OVBNpGLd9soo.u', 'user', 'alex.0410@mail.ru','2004-08-12','Казахстан');
+insert into users (username, password, role, email,birthdate,image_url,country)
+values ('alken1t', '$2a$12$zKw6Cqc.ng82Vl265A3kouQFEJ.Z6z9XVzjo1J2OVBNpGLd9soo.u', 'user', 'alex.0410@mail.ru','2004-08-12','favorite.png','Казахстан');
+insert into users (username, password, role, email,birthdate,image_url,country)
+values ('kramzos', '$2a$12$zKw6Cqc.ng82Vl265A3kouQFEJ.Z6z9XVzjo1J2OVBNpGLd9soo.u', 'user', 'kramzos@mail.ru','2001-02-16','favorite.png','Казахстан');
+insert into users (username, password, role, email,birthdate,image_url,country)
+values ('likesnice', '$2a$12$zKw6Cqc.ng82Vl265A3kouQFEJ.Z6z9XVzjo1J2OVBNpGLd9soo.u', 'user', 'likesnice@mail.ru','1988-03-17','favorite.png','Казахстан');
 -- 2. Артисты (только официальные)
 CREATE TABLE artists
 (
@@ -112,21 +117,36 @@ CREATE TABLE playlists
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP          -- Дата создания
 );
 insert into playlists (user_id, title, is_public, cover_url, created_at)
-values ((select s.id from users s where s.username = 'alken1t'), 'Favorite', true, 'favorite.png', CURRENT_DATE);
-
+values ((select s.id from users s where s.username = 'alken1t'), 'Favorite', false, 'favorite.png', CURRENT_DATE);
+insert into playlists (user_id, title, is_public, cover_url, created_at)
+values ((select s.id from users s where s.username = 'kramzos'), 'Favorite', false, 'favorite.png', CURRENT_DATE);
+insert into playlists (user_id, title, is_public, cover_url, created_at)
+values ((select s.id from users s where s.username = 'likesnice'), 'Favorite', false, 'favorite.png', CURRENT_DATE);
+insert into playlists (user_id, title, is_public, cover_url, created_at)
+values ((select s.id from users s where s.username = 'kramzos'), 'Fonk', true, 'favorite.png', CURRENT_DATE);
 -- 9. Связь треков и плейлистов
 CREATE TABLE playlist_tracks
 (
+    id         SERIAL PRIMARY KEY,                          -- Уникальный ID плейлиста-трэков
     playlist_id INT REFERENCES playlists (id) ON DELETE CASCADE, -- Плейлист
     track_id    INT REFERENCES tracks (id) ON DELETE CASCADE,    -- Трек
     added_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,             -- Когда добавлен в плейлист
-    track_order INT,                                             -- Порядок трека (опционально)
-    PRIMARY KEY (playlist_id, track_id)
+    track_order INT                                             -- Порядок трека (опционально)
 );
 
 
 insert into playlist_tracks (playlist_id, track_id, added_at, track_order)
 values (1, 1, current_date, 1);
+insert into playlist_tracks (playlist_id, track_id, added_at, track_order)
+values (1, 2, current_date, 2);
+insert into playlist_tracks (playlist_id, track_id, added_at, track_order)
+values (1, 3, current_date, 3);
+insert into playlist_tracks (playlist_id, track_id, added_at, track_order)
+values (2, 3, current_date, 1);
+insert into playlist_tracks (playlist_id, track_id, added_at, track_order)
+values (3, 5, current_date, 1);
+insert into playlist_tracks (playlist_id, track_id, added_at, track_order)
+values (4, 3, current_date, 1);
 
 -- 10. История прослушивания
 CREATE TABLE listening_history
@@ -164,3 +184,4 @@ CREATE TABLE saved_playlists (
                                  saved_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,           -- Когда сохранил
                                  PRIMARY KEY (user_id, playlist_id)
 );
+insert into saved_playlists (user_id, playlist_id, saved_at) values ('1',4,now())

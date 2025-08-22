@@ -17,6 +17,7 @@ public class ServiceUser {
         User user = repositoryUser.findById(id).orElse(null);
         if (user == null) return null;
         user.getPlaylists().forEach(playlist -> {playlist.setUser(null);});
-        return new UserDTO(user.getUsername(), user.getPlaylists());
+        user.getPlaylists().forEach(playlist -> {playlist.setPlaylistTracks(null);});
+        return new UserDTO(user.getId(),user.getUsername(),user.getImage() ,user.getPlaylists());
     }
 }
