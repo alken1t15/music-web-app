@@ -6,5 +6,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface RepositoryPlaylist extends JpaRepository<Playlists,Long> {
+    Playlists findByUserIdAndTitle(Long userId, String title);
 
+    Playlists findByUserIdAndId(Long userId, Long id);
 }

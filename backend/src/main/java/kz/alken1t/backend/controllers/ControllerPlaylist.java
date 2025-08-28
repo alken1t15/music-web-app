@@ -8,15 +8,14 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import kz.alken1t.backend.dto.PlaylistCreateDTO;
 import kz.alken1t.backend.dto.PlaylistDTO;
+import kz.alken1t.backend.dto.PlaylistEditDTO;
 import kz.alken1t.backend.service.ServicePlaylist;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/playlist")
@@ -38,6 +37,30 @@ public class ControllerPlaylist {
             return ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok(dto);
+    }
+
+    @PostMapping("/create")
+    @SecurityRequirement(name = "JWT")
+    @Operation(summary = "Создание плейлиста",description = "Создание плейлиста")
+    @ApiResponse(responseCode = "403",description = "Отказано в доступе")
+    public ResponseEntity<?> createPlaylist(@RequestBody @Valid PlaylistCreateDTO dto) {
+        Boolean isCreate = serviceplaylist.createPlayList(dto);
+        if (!isCreate) {
+            return ResponseEntity.status(400).body("Такой плейлист уже есть");
+        }
+        return ResponseEntity.ok("Плейлист создан");
+    }
+
+    @PutMapping("/edit")
+    @SecurityRequirement(name = "JWT")
+    @Operation(summary = "Редактирование плейлиста",description = "Редактирование плейлиста")
+    @ApiResponse(responseCode = "403",description = "Отказано в доступе")
+    public ResponseEntity<?> editPlaylist(@RequestBody @Valid PlaylistEditDTO dto) {
+        Boolean isEdit = serviceplaylist.editPlayList(dto);
+        if (!isEdit) {
+            return ResponseEntity.status(400).body("Не удалось изменить плейлист");
+        }
+        return ResponseEntity.ok("Плейлист изменен успешно");
     }
 
 }
