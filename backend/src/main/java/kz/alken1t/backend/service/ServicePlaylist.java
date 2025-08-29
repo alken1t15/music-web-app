@@ -7,9 +7,14 @@ import jakarta.validation.constraints.NotNull;
 import kz.alken1t.backend.dto.*;
 import kz.alken1t.backend.entity.PlaylistTracks;
 import kz.alken1t.backend.entity.Playlists;
+import kz.alken1t.backend.entity.Tracks;
 import kz.alken1t.backend.entity.User;
 import kz.alken1t.backend.repository.RepositoryPlaylist;
+import kz.alken1t.backend.repository.RepositoryPlaylistTracks;
+import kz.alken1t.backend.repository.RepositoryTracks;
 import kz.alken1t.backend.repository.RepositoryUser;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -24,6 +29,9 @@ public class ServicePlaylist {
     private RepositoryPlaylist repositoryplaylist;
     @Resource
     private RepositoryUser repositoryuser;
+
+    @Resource
+    private RepositoryPlaylistTracks repositoryplaylisttracks;
 
     public PlaylistDTO findById(@Valid @NotNull @Min(0) Long id) {
         Playlists playlist = repositoryplaylist.findById(id).orElse(null);
@@ -70,5 +78,29 @@ public class ServicePlaylist {
             return true;
         }
         return false;
+    }
+
+    public Boolean deletePlayList(@Valid @Min(0) @NotNull Long id) {
+        SecurityContext securityContext = SecurityContextHolder.getContext();
+        User user = repositoryuser.findByEmail(securityContext.getAuthentication().getName()).orElse(null);
+        Playlists playlist = repositoryplaylist.findByUserIdAndId(user.getId(), id);
+        if (playlist != null) {
+            repositoryplaylist.delete(playlist);
+            return true;
+        }
+        return false;
+    }
+
+    public ResponseEntity<?> findMusicInPlayList(@Valid PlayListMusicFindDTO dto) {
+        List<PlaylistTracks> tracks = repositoryplaylisttracks.findByPlaylistIdAndTrackTittle(dto.getId(), dto.getTitle());
+        if (tracks.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        List<TracksDTO> tracksDTO = new ArrayList<>();
+        for (PlaylistTracks playlistTracks : tracks) {
+            Tracks track = playlistTracks.getTrack();
+            tracksDTO.add(new TracksDTO(track.getTitle(), track.getDurationSec(), track.getAudioUrl(), track.getCoverUrl()));
+        }
+        return new ResponseEntity<>(tracksDTO, HttpStatus.OK);
     }
 }

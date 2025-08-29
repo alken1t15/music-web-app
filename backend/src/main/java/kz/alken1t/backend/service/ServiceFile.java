@@ -3,6 +3,7 @@ package kz.alken1t.backend.service;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
@@ -14,17 +15,29 @@ public class ServiceFile {
     private String music;
 
     public Path getFile(String filename) {
-        String[] str = filename.split("\\.");
-        if (str.length > 1) {
-            if (str[1].equals("mp3")) {
-                return Paths.get(music + filename);
-            } else if (str[1].equals("png")) {
-                return Paths.get(img + filename);
-            } else {
-                return null;
-            }
-        } else {
-            return null;
+        int dotIndex = filename.lastIndexOf(".");
+        if (dotIndex == -1) {
+            throw new IllegalArgumentException("Файл без расширения: " + filename);
         }
+
+        String extension = filename.substring(dotIndex + 1).toLowerCase();
+        Path path;
+
+        switch (extension) {
+            case "mp3":
+                path = Paths.get(music, filename);
+                break;
+            case "png":
+                path = Paths.get(img, filename);
+                break;
+            default:
+                throw new IllegalArgumentException("Недопустимый тип файла: " + extension);
+        }
+
+        if (!Files.exists(path)) {
+            throw new IllegalArgumentException("Файл не найден: " + path);
+        }
+
+        return path;
     }
 }
