@@ -16,6 +16,17 @@ public class ServiceUser {
     public UserDTO findById(Long id) {
         User user = repositoryUser.findById(id).orElse(null);
         if (user == null) return null;
+        return returnUserDto(user);
+    }
+
+    public UserDTO findByName(String name) {
+        User user = repositoryUser.findByEmail(name).orElse(null);
+        if (user == null) return null;
+        return returnUserDto(user);
+    }
+
+
+    public UserDTO returnUserDto(User user) {
         user.getPlaylists().forEach(playlist -> {playlist.setUser(null);});
         user.getPlaylists().forEach(playlist -> {playlist.setPlaylistTracks(null);});
         return new UserDTO(user.getId(),user.getUsername(),user.getImage() ,user.getPlaylists());

@@ -1,7 +1,9 @@
 package kz.alken1t.backend.entity;
 
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.util.List;
@@ -10,6 +12,8 @@ import java.util.List;
 @Table(name = "tracks")
 @Getter
 @Setter
+@NoArgsConstructor
+@AllArgsConstructor
 public class Tracks {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -37,4 +41,11 @@ public class Tracks {
     @OneToMany(mappedBy = "track")
     private List<PlaylistTracks> playlistTracks;
 
+    public Tracks(String title, int durationSec, String audioUrl, String coverUrl, boolean isUserUploaded) {
+        this.title = title;
+        this.durationSec = durationSec;
+        this.audioUrl = audioUrl;
+        this.coverUrl = coverUrl;
+        this.isUserUploaded = isUserUploaded;
+    }
 }

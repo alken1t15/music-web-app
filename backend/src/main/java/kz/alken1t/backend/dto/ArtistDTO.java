@@ -1,7 +1,5 @@
 package kz.alken1t.backend.dto;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.OneToMany;
 import kz.alken1t.backend.entity.Albums;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
