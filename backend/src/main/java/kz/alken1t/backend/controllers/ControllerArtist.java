@@ -20,17 +20,17 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/artist")
-@Tag(name = "Контроллер артист",description = "Работа с артистами")
+@Tag(name = "Контроллер артист", description = "Работа с артистами")
 @Validated
 public class ControllerArtist {
     @Resource
     private ServiceArtist serviceArtist;
 
     @GetMapping("/{id}")
-    @Operation(summary = "Получение артиста",description = "Получение данных артиста")
+    @Operation(summary = "Получение артиста", description = "Получение данных артиста")
     @SecurityRequirement(name = "JWT")
-    @ApiResponse(responseCode = "403",description = "Отказано в доступе")
-    @ApiResponse(responseCode = "404",description = "Артист не найден")
+    @ApiResponse(responseCode = "403", description = "Отказано в доступе")
+    @ApiResponse(responseCode = "404", description = "Артист не найден")
     public ResponseEntity<?> getArtistById(@Valid @PathVariable @NotNull @Parameter(example = "1") @Min(0) Long id) {
         ArtistDTO artist = serviceArtist.findById(id);
         if (artist == null) {

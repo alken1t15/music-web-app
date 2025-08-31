@@ -10,7 +10,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import kz.alken1t.backend.dto.AlbumDTO;
-import kz.alken1t.backend.entity.Albums;
 import kz.alken1t.backend.service.ServiceAlbum;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -21,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/album")
-@Tag(name = "Контроллер альбом",description = "Работа с альбомом")
+@Tag(name = "Контроллер альбом", description = "Работа с альбомом")
 @Validated
 public class ControllerAlbum {
     @Resource
@@ -29,9 +28,9 @@ public class ControllerAlbum {
 
     @GetMapping("/{id}")
     @SecurityRequirement(name = "JWT")
-    @Operation(summary = "Получение альбома",description = "Вся музыка из альбома")
-    @ApiResponse(responseCode = "403",description = "Отказано в доступе")
-    @ApiResponse(responseCode = "404",description = "Альбом не найден")
+    @Operation(summary = "Получение альбома", description = "Вся музыка из альбома")
+    @ApiResponse(responseCode = "403", description = "Отказано в доступе")
+    @ApiResponse(responseCode = "404", description = "Альбом не найден")
     public ResponseEntity<?> getAlbum(@Valid @PathVariable @NotNull @Parameter(example = "1", required = true) @Min(0) Long id) {
         AlbumDTO album = serviceAlbum.findById(id);
         if (album == null) {

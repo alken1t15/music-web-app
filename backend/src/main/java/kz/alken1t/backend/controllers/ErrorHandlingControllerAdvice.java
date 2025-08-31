@@ -5,7 +5,6 @@ import jakarta.validation.ConstraintViolationException;
 import kz.alken1t.backend.exception.ValidationErrorResponse;
 import kz.alken1t.backend.exception.Violation;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;

@@ -1,8 +1,6 @@
 package kz.alken1t.backend.dto;
 
-import jakarta.persistence.Column;
 import kz.alken1t.backend.entity.Tracks;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
