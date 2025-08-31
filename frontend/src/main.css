@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme{
+ 
+  /* white theme */
+  --bg-light-theme: #e6e6e6;
+  --dark-color-for-bg-white: #293133;
+  
+  /* dark theme */
+  --bg-dark-theme-color-main:  #00072d;
+  --dark-theme-color-secondary: #051650;
+  --dark-theme-color-third: #0a2472;
+  --dark-theme-color-forth: #123499;
+  --dark-theme-color-fifth: #1a43bf;
+  --dark-theme-color-gray: hsla(0, 0%, 100%, .7);
+  --dark-theme-playlist-color: hsla(0, 0%, 100%, .08);
+}
+
+body{
+  font-size: 16px;
+  background-color: var(--bg-dark-theme-color-main);
+}
+
+
