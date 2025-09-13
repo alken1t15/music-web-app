@@ -4,9 +4,11 @@ import kz.alken1t.backend.entity.Playlists;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
 @Repository
 public interface RepositoryPlaylist extends JpaRepository<Playlists,Long> {
     Playlists findByUserIdAndTitle(Long userId, String title);
 
-    Playlists findByUserIdAndId(Long userId, Long id);
+    Optional<Playlists> findByUserIdAndId(Long userId, Long id);
 }

@@ -3,6 +3,7 @@ package kz.alken1t.backend.service;
 
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
+import kz.alken1t.backend.dto.PlayListTrackAddMusicDTO;
 import kz.alken1t.backend.dto.PlaylistTracksAddDT0;
 import kz.alken1t.backend.entity.PlaylistTracks;
 import kz.alken1t.backend.entity.Playlists;
@@ -17,9 +18,11 @@ import org.apache.tika.metadata.Metadata;
 import org.apache.tika.parser.AutoDetectParser;
 import org.apache.tika.sax.BodyContentHandler;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.xml.sax.SAXException;
 
 import javax.sound.sampled.AudioFormat;
@@ -42,11 +45,11 @@ public class ServicePlaylistTracks {
     @Resource
     private RepositoryPlaylistTracks repositoryPlaylistTracks;
     @Resource
-    private RepositoryUser repositoryuser;
-    @Resource
     private RepositoryPlaylist repositoryPlaylist;
     @Value("${file.path.music}")
     private String music;
+    @Resource
+    private ServiceUser serviceUser;
 
     public Boolean addNewTrack(@Valid PlaylistTracksAddDT0 dto) {
         try (FileInputStream input = new FileInputStream(music + dto.getAudioUrl())) {
@@ -63,8 +66,7 @@ public class ServicePlaylistTracks {
 
             Tracks tracks = new Tracks(dto.getTitle(), durationSeconds, dto.getAudioUrl(), dto.getCoverUrl(), true);
             repositoryTracks.save(tracks);
-            SecurityContext securityContext = SecurityContextHolder.getContext();
-            User user = repositoryuser.findByEmail(securityContext.getAuthentication().getName()).orElse(null);
+            User user = serviceUser.getUserFromAuthentication();
             Playlists playlist = repositoryPlaylist.findByUserIdAndTitle(user.getId(), "Favorite");
             PlaylistTracks playlistTracks = new PlaylistTracks(playlist, tracks, LocalDateTime.now());
             repositoryPlaylistTracks.save(playlistTracks);
@@ -77,4 +79,25 @@ public class ServicePlaylistTracks {
             throw new RuntimeException(e);
         }
     }
+
+    public ResponseEntity<?> addNewTrackInPlayList(@Valid @RequestBody PlayListTrackAddMusicDTO dto) {
+        User user = serviceUser.getUserFromAuthentication();
+        Playlists playlist = repositoryPlaylist.findByUserIdAndId(user.getId(), dto.getIdPlayList()).orElse(null);
+        if (playlist == null) {
+            return ResponseEntity.notFound().build();
+        }
+        Tracks tracks = repositoryTracks.findById(dto.getMusicId()).orElse(null);
+        if (tracks == null) {
+            return ResponseEntity.notFound().build();
+        }
+        PlaylistTracks playlistTracks = repositoryPlaylistTracks.findByPlaylistIdAndTrackId(playlist.getId(), tracks.getId()).orElse(null);
+        if (playlistTracks == null) {
+            repositoryPlaylistTracks.save(new PlaylistTracks(playlist, tracks, LocalDateTime.now()));
+            return ResponseEntity.ok("Песня добавилась в плейлист");
+        }
+        else {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
 }

@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface RepositoryPlaylistTracks extends JpaRepository<PlaylistTracks, Long> {
@@ -23,5 +24,7 @@ public interface RepositoryPlaylistTracks extends JpaRepository<PlaylistTracks, 
 
     @Query("select p.playlist.isPublic from PlaylistTracks p join Tracks t on t.id = p.id where p.playlist.id = :id")
     Boolean findByPlaylistIsPublic(@Param("id") Long id);
+
+    Optional<PlaylistTracks> findByPlaylistIdAndTrackId(@Param("id") Long id, @Param("trackId") Long trackId);
 
 }

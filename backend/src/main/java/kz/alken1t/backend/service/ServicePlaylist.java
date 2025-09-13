@@ -64,7 +64,7 @@ public class ServicePlaylist {
 
     public Boolean editPlayList(@Valid PlaylistEditDTO dto) {
         User user = serviceUser.getUserFromAuthentication();
-        Playlists playlist = repositoryplaylist.findByUserIdAndId(user.getId(), dto.getId());
+        Playlists playlist = repositoryplaylist.findByUserIdAndId(user.getId(), dto.getId()).orElse(null);
         if (playlist != null) {
             playlist.setTitle(dto.getTitle());
             playlist.setIsPublic(dto.getIsPublic());
@@ -82,7 +82,7 @@ public class ServicePlaylist {
 
     public Boolean deletePlayList(@Valid @Min(0) @NotNull Long id) {
         User user = serviceUser.getUserFromAuthentication();
-        Playlists playlist = repositoryplaylist.findByUserIdAndId(user.getId(), id);
+        Playlists playlist = repositoryplaylist.findByUserIdAndId(user.getId(), id).orElse(null);
         if (playlist != null) {
             repositoryplaylist.delete(playlist);
             return true;
