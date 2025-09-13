@@ -24,7 +24,7 @@ public class ControllerPlaylistTracks {
 
     @PostMapping("/add")
     @SecurityRequirement(name = "JWT")
-    @Operation(summary = "Добавление музыки в плейлист",description = "Добавление  свое музыки в плейлист")
+    @Operation(summary = "Добавление музыки в плейлист",description = "Добавление своей музыки в плейлист")
     @ApiResponse(responseCode = "403",description = "Отказано в доступе")
     public ResponseEntity<?> addCustomTrackPlaylist(@Valid @RequestBody PlaylistTracksAddDT0 dto) {
         Boolean isAdd = servicePlaylistTracks.addNewTrack(dto);

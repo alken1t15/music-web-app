@@ -80,7 +80,7 @@ public class ControllerPlaylist {
     @SecurityRequirement(name = "JWT")
     @Operation(summary = "Поиск песни в плейлисте", description = "Поиск песни в плейлисте")
     @ApiResponse(responseCode = "403", description = "Отказано в доступе")
-    public ResponseEntity<?> findMusicInPlaylist(@Valid PlayListMusicFindDTO dto) {
+    public ResponseEntity<?> findMusicInPlaylist(@Valid @RequestBody PlayListMusicFindDTO dto) {
         return serviceplaylist.findMusicInPlayList(dto);
     }
 

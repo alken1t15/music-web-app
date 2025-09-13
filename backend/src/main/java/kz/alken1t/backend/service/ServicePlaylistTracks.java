@@ -33,6 +33,8 @@ import java.nio.file.Files;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+import static java.lang.Double.parseDouble;
+
 @Service
 public class ServicePlaylistTracks {
     @Resource
@@ -51,9 +53,9 @@ public class ServicePlaylistTracks {
             Metadata md = new Metadata();
             new AutoDetectParser().parse(input, new BodyContentHandler(), md);
             String durationMs = md.get("xmpDM:duration");
-            int durationSeconds = 0;
+            double durationSeconds = 0;
             if (durationMs != null) {
-                durationSeconds = (int) (Double.parseDouble(durationMs) / 1000.0);
+                durationSeconds = Math.round(Double.parseDouble(durationMs));
                 System.out.println("Продолжительность: " + durationSeconds + " секунд");
             } else {
                 System.out.println("Не удалось определить длительность.");

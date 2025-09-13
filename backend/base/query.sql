@@ -56,7 +56,7 @@ CREATE TABLE tracks
     id               SERIAL PRIMARY KEY,                                     -- Уникальный ID трека
     album_id         INT          REFERENCES albums (id) ON DELETE SET NULL, -- Альбом (может быть null)
     title            VARCHAR(255) NOT NULL,                                  -- Название трека
-    duration_sec     INT          NOT NULL,                                  -- Длительность (в секундах)
+    duration_sec     decimal          NOT NULL,                                  -- Длительность (в секундах)
     track_number     INT,                                                    -- Номер трека в альбоме
     audio_url        TEXT,                                                   -- Ссылка на аудиофайл
     cover_url        TEXT,                                                   -- Ссылка на обложку музыки

@@ -26,6 +26,8 @@ import java.util.List;
 @Service
 public class ServicePlaylist {
     @Resource
+    private ServiceUser serviceUser;
+    @Resource
     private RepositoryPlaylist repositoryplaylist;
     @Resource
     private RepositoryUser repositoryuser;
@@ -50,8 +52,7 @@ public class ServicePlaylist {
     }
 
     public Boolean createPlayList(@Valid PlaylistCreateDTO dto) {
-        SecurityContext securityContext = SecurityContextHolder.getContext();
-        User user = repositoryuser.findByEmail(securityContext.getAuthentication().getName()).orElse(null);
+        User user = serviceUser.getUserFromAuthentication();
         Playlists playlist = repositoryplaylist.findByUserIdAndTitle(user.getId(), dto.getTitle());
         if (playlist == null) {
             playlist = new Playlists(dto.getTitle(), dto.getIsPublic(), dto.getCoverUrl(), LocalDate.now(), user);
@@ -62,8 +63,7 @@ public class ServicePlaylist {
     }
 
     public Boolean editPlayList(@Valid PlaylistEditDTO dto) {
-        SecurityContext securityContext = SecurityContextHolder.getContext();
-        User user = repositoryuser.findByEmail(securityContext.getAuthentication().getName()).orElse(null);
+        User user = serviceUser.getUserFromAuthentication();
         Playlists playlist = repositoryplaylist.findByUserIdAndId(user.getId(), dto.getId());
         if (playlist != null) {
             playlist.setTitle(dto.getTitle());
@@ -81,8 +81,7 @@ public class ServicePlaylist {
     }
 
     public Boolean deletePlayList(@Valid @Min(0) @NotNull Long id) {
-        SecurityContext securityContext = SecurityContextHolder.getContext();
-        User user = repositoryuser.findByEmail(securityContext.getAuthentication().getName()).orElse(null);
+        User user = serviceUser.getUserFromAuthentication();
         Playlists playlist = repositoryplaylist.findByUserIdAndId(user.getId(), id);
         if (playlist != null) {
             repositoryplaylist.delete(playlist);
@@ -92,7 +91,15 @@ public class ServicePlaylist {
     }
 
     public ResponseEntity<?> findMusicInPlayList(@Valid PlayListMusicFindDTO dto) {
-        List<PlaylistTracks> tracks = repositoryplaylisttracks.findByPlaylistIdAndTrackTittle(dto.getId(), dto.getTitle());
+        User user = serviceUser.getUserFromAuthentication();
+        Boolean isPublic = repositoryplaylisttracks.findByPlaylistIsPublic(dto.getId());
+        List<PlaylistTracks> tracks;
+        if (!isPublic) {
+            tracks = repositoryplaylisttracks.findByPlaylistIdAndTrackTittleIfNotPublic(dto.getId(), user.getId(), dto.getTitle());
+        }
+        else {
+            tracks = repositoryplaylisttracks.findByPlaylistIdAndTrackTittle(dto.getId(),dto.getTitle());
+        }
         if (tracks.isEmpty()) {
             return ResponseEntity.notFound().build();
         }

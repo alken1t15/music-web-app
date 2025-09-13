@@ -22,7 +22,7 @@ public class Tracks {
     private String title;
     //Длительность (в секундах)
     @Column(name = "duration_sec")
-    private int  durationSec;
+    private double  durationSec;
     //Номер трека в альбоме
     @Column(name = "track_number")
     private int trackNumber;
@@ -41,7 +41,7 @@ public class Tracks {
     @OneToMany(mappedBy = "track")
     private List<PlaylistTracks> playlistTracks;
 
-    public Tracks(String title, int durationSec, String audioUrl, String coverUrl, boolean isUserUploaded) {
+    public Tracks(String title, double durationSec, String audioUrl, String coverUrl, boolean isUserUploaded) {
         this.title = title;
         this.durationSec = durationSec;
         this.audioUrl = audioUrl;

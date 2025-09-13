@@ -13,7 +13,7 @@ import java.util.List;
 @Getter
 @Setter
 @NoArgsConstructor
-public class Playlists {
+public class Playlists implements Comparable<Playlists> {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -36,5 +36,10 @@ public class Playlists {
         this.coverUrl = coverUrl;
         this.createdAt = createdAt;
         this.user = user;
+    }
+
+    @Override
+    public int compareTo(Playlists o) {
+        return o.getCreatedAt().compareTo(getCreatedAt());
     }
 }
