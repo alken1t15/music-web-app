@@ -13,6 +13,7 @@ import kz.alken1t.backend.dto.PlaylistCreateDTO;
 import kz.alken1t.backend.dto.PlaylistDTO;
 import kz.alken1t.backend.dto.PlaylistEditDTO;
 import kz.alken1t.backend.service.ServicePlaylist;
+import kz.alken1t.backend.service.ServiceUser;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -26,6 +27,8 @@ import org.springframework.web.bind.annotation.*;
 public class ControllerPlaylist {
     @Resource
     private ServicePlaylist serviceplaylist;
+    @Resource
+    private ServiceUser serviceUser;
 
     @GetMapping("/{id}")
     @SecurityRequirement(name = "JWT")

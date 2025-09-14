@@ -14,4 +14,8 @@ public interface RepositorySavedPlaylists extends JpaRepository<SavedPlaylists, 
     Optional<SavedPlaylists> findByUserAndPlaylist(User user, Playlists playlist);
 
     Optional<SavedPlaylists> findByUserAndAlbum(User user, Albums album);
+
+    List<SavedPlaylists> findAllByUserAndPlaylistNotNull(User user);
+
+    List<SavedPlaylists> findAllByUserAndAlbumNotNull(User user);
 }

@@ -1,5 +1,7 @@
 package kz.alken1t.backend.service;
 
+import kz.alken1t.backend.dto.AlbumDTO;
+import kz.alken1t.backend.dto.PlaylistDTO;
 import kz.alken1t.backend.dto.UserDTO;
 import kz.alken1t.backend.entity.User;
 import kz.alken1t.backend.repository.RepositoryUser;
@@ -18,20 +20,20 @@ import java.util.List;
 public class ServiceUser {
     private RepositoryUser repositoryUser;
 
-    public UserDTO findById(Long id) {
+    public UserDTO findById(Long id,List<PlaylistDTO> playlistDTOs,List<AlbumDTO> albumDTOs) {
         User user = repositoryUser.findById(id).orElse(null);
         if (user == null) return null;
-        return returnUserDto(user);
+        return returnUserDto(user,playlistDTOs,albumDTOs);
     }
 
-    public UserDTO findByName(String name) {
-        User user = repositoryUser.findByEmail(name).orElse(null);
+    public UserDTO findByEmail(List<PlaylistDTO> playlistDTOs,List<AlbumDTO> albumDTOs) {
+        User user = getUserFromAuthentication();
         if (user == null) return null;
-        return returnUserDto(user);
+        return returnUserDto(user,playlistDTOs,albumDTOs);
     }
 
 
-    public UserDTO returnUserDto(User user) {
+    public UserDTO returnUserDto(User user,List<PlaylistDTO> playlistDTOs,List<AlbumDTO> albumDTOs) {
         user.getPlaylists().forEach(playlist -> {
             playlist.setUser(null);
         });
@@ -39,7 +41,7 @@ public class ServiceUser {
         user.getPlaylists().forEach(playlist -> {
             playlist.setPlaylistTracks(null);
         });
-        return new UserDTO(user.getId(), user.getUsername(), user.getImage(), user.getPlaylists());
+        return new UserDTO(user.getId(), user.getUsername(), user.getImage(), user.getPlaylists(),albumDTOs, playlistDTOs);
     }
 
     public User getUserFromAuthentication() {

@@ -2,6 +2,8 @@ package kz.alken1t.backend.service;
 
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
+import kz.alken1t.backend.dto.AlbumDTO;
+import kz.alken1t.backend.dto.PlaylistDTO;
 import kz.alken1t.backend.dto.SavedAlbumUserDTO;
 import kz.alken1t.backend.dto.SavedPlaylistUserDTO;
 import kz.alken1t.backend.entity.Albums;
@@ -16,12 +18,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
 
 @Service
 public class ServiceSavedPlaylists {
-    @Resource
-    private ServiceUser serviceUser;
-
     @Resource
     private RepositorySavedPlaylists repositorySavedPlaylists;
 
@@ -31,8 +34,13 @@ public class ServiceSavedPlaylists {
     @Resource
     private RepositoryAlbum repositoryAlbum;
 
-    public ResponseEntity<?> addNewPlaylist(@Valid SavedPlaylistUserDTO savedPlaylistUserDTO) {
-        User user = serviceUser.getUserFromAuthentication();
+    @Resource
+    private ServicePlaylist servicePlaylist;
+
+    @Resource
+    private ServiceAlbum serviceAlbum;
+
+    public ResponseEntity<?> addNewPlaylist(@Valid SavedPlaylistUserDTO savedPlaylistUserDTO, User user) {
         Playlists playlists = repositoryPlaylist.findById(savedPlaylistUserDTO.getIdPlaylist()).orElse(null);
         if (playlists == null) {
             return ResponseEntity.notFound().build();
@@ -46,8 +54,7 @@ public class ServiceSavedPlaylists {
         return ResponseEntity.ok().build();
     }
 
-    public ResponseEntity<?> addNewAlbum(@Valid SavedAlbumUserDTO savedAlbumUserDTO) {
-        User user = serviceUser.getUserFromAuthentication();
+    public ResponseEntity<?> addNewAlbum(@Valid SavedAlbumUserDTO savedAlbumUserDTO, User user) {
         Albums album = repositoryAlbum.findById(savedAlbumUserDTO.getIdAlbum()).orElse(null);
         if (album == null) {
             return ResponseEntity.notFound().build();
@@ -59,5 +66,31 @@ public class ServiceSavedPlaylists {
         SavedPlaylists savedPlaylists = new SavedPlaylists(LocalDateTime.now(), user, album);
         repositorySavedPlaylists.save(savedPlaylists);
         return ResponseEntity.ok().build();
+    }
+
+    public List<PlaylistDTO> findByPlaylist(User user) {
+        List<SavedPlaylists> playlists = repositorySavedPlaylists.findAllByUserAndPlaylistNotNull(user);
+        playlists.sort(Comparator.comparing(SavedPlaylists::getCreatedAt));
+        if (playlists.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<PlaylistDTO> playlistDTOList = new ArrayList<>();
+        for (SavedPlaylists savedPlaylists : playlists) {
+            playlistDTOList.add(servicePlaylist.findByPlaylistId(savedPlaylists.getId()));
+        }
+        return playlistDTOList;
+    }
+
+    public List<AlbumDTO> findByAlbum(User user) {
+        List<SavedPlaylists> playlists = repositorySavedPlaylists.findAllByUserAndAlbumNotNull(user);
+        playlists.sort(Comparator.comparing(SavedPlaylists::getCreatedAt));
+        if (playlists.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<AlbumDTO> albumDTOS = new ArrayList<>();
+        for (SavedPlaylists savedPlaylists : playlists) {
+            albumDTOS.add(serviceAlbum.findByAlbumId(savedPlaylists.getId()));
+        }
+        return albumDTOS;
     }
 }

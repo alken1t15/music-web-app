@@ -32,7 +32,7 @@ public class ControllerAlbum {
     @ApiResponse(responseCode = "403", description = "Отказано в доступе")
     @ApiResponse(responseCode = "404", description = "Альбом не найден")
     public ResponseEntity<?> getAlbum(@Valid @PathVariable @NotNull @Parameter(example = "1", required = true) @Min(0) Long id) {
-        AlbumDTO album = serviceAlbum.findById(id);
+        AlbumDTO album = serviceAlbum.getAlbum(id);
         if (album == null) {
             return ResponseEntity.notFound().build();
         }

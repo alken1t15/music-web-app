@@ -12,13 +12,15 @@ import java.util.List;
 @Setter
 @NoArgsConstructor
 public class AlbumDTO {
+    private Long id;
     private String title;
     private String description;
     private String coverUrl;
     private LocalDate releaseDate;
     private List<Tracks> tracks;
 
-    public AlbumDTO(String title, String description, String coverUrl, LocalDate releaseDate) {
+    public AlbumDTO(Long id,String title, String description, String coverUrl, LocalDate releaseDate) {
+        this.id = id;
         this.title = title;
         this.description = description;
         this.coverUrl = coverUrl;

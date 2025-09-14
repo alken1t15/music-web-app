@@ -15,12 +15,14 @@ import java.util.List;
 @AllArgsConstructor
 @Schema(name = "Плейлист", description = "Получение определенного плейлиста")
 public class PlaylistDTO {
+    private Long id;
     private String title;
     private String coverUrl;
     private LocalDate createdAt;
     private List<PlaylistTracksDTO> playlists;
 
-    public PlaylistDTO(String title, String coverUrl, LocalDate createdAt) {
+    public PlaylistDTO(Long id,String title, String coverUrl, LocalDate createdAt) {
+        this.id = id;
         this.title = title;
         this.coverUrl = coverUrl;
         this.createdAt = createdAt;

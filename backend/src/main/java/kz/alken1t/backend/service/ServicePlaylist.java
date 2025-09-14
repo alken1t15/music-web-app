@@ -40,7 +40,7 @@ public class ServicePlaylist {
         if (playlist == null) {
             return null;
         }
-        PlaylistDTO playlistDTO = new PlaylistDTO(playlist.getTitle(), playlist.getCoverUrl(), playlist.getCreatedAt());
+        PlaylistDTO playlistDTO = new PlaylistDTO(playlist.getId(), playlist.getTitle(), playlist.getCoverUrl(), playlist.getCreatedAt());
         List<PlaylistTracksDTO> playlistTracks = new ArrayList<>();
         for (PlaylistTracks playlistTrack : playlist.getPlaylistTracks()) {
             PlaylistTracksDTO playlistTracksDTO = new PlaylistTracksDTO(playlistTrack.getAddedAt(), playlistTrack.getTrackOrder());
@@ -96,9 +96,8 @@ public class ServicePlaylist {
         List<PlaylistTracks> tracks;
         if (!isPublic) {
             tracks = repositoryplaylisttracks.findByPlaylistIdAndTrackTittleIfNotPublic(dto.getId(), user.getId(), dto.getTitle());
-        }
-        else {
-            tracks = repositoryplaylisttracks.findByPlaylistIdAndTrackTittle(dto.getId(),dto.getTitle());
+        } else {
+            tracks = repositoryplaylisttracks.findByPlaylistIdAndTrackTittle(dto.getId(), dto.getTitle());
         }
         if (tracks.isEmpty()) {
             return ResponseEntity.notFound().build();
@@ -110,4 +109,13 @@ public class ServicePlaylist {
         }
         return new ResponseEntity<>(tracksDTO, HttpStatus.OK);
     }
+
+    public PlaylistDTO findByPlaylistId(Long id) {
+        Playlists playlist = repositoryplaylist.findById(id).orElse(null);
+        if (playlist == null) {
+            return null;
+        }
+        return new PlaylistDTO(playlist.getId(), playlist.getTitle(), playlist.getCoverUrl(), playlist.getCreatedAt());
+    }
+
 }
