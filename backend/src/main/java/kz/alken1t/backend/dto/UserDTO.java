@@ -16,7 +16,7 @@ public class UserDTO {
     private Long id;
     private String name;
     private String img;
-    private List<Playlists> playlists;
+    private List<PlaylistDTO> playlists;
     private List<AlbumDTO> albumCustom;
     private List<PlaylistDTO> playlistCustom;
 }

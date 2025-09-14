@@ -11,6 +11,7 @@ import jakarta.validation.constraints.NotNull;
 import kz.alken1t.backend.dto.AlbumDTO;
 import kz.alken1t.backend.dto.PlaylistDTO;
 import kz.alken1t.backend.dto.UserDTO;
+import kz.alken1t.backend.service.ServicePlaylist;
 import kz.alken1t.backend.service.ServiceSavedPlaylists;
 import kz.alken1t.backend.service.ServiceUser;
 import lombok.AllArgsConstructor;
@@ -30,6 +31,8 @@ public class ControllerUser {
     private ServiceUser serviceUser;
     @Resource
     private ServiceSavedPlaylists serviceSavedPlaylists;
+    @Resource
+    private ServicePlaylist servicePlaylist;
 
     @GetMapping("/{id}")
     @Operation(summary = "Получение пользователя", description = "Получение профиля пользователя")
@@ -39,7 +42,8 @@ public class ControllerUser {
     public ResponseEntity<?> profile(@PathVariable @NotNull @Min(0) @Parameter(description = "айди пользователя", required = true, example = "1") Long id) {
         List<PlaylistDTO> playlistDTOS = serviceSavedPlaylists.findByPlaylist(serviceUser.getUserFromAuthentication());
         List<AlbumDTO> albumDTOS = serviceSavedPlaylists.findByAlbum(serviceUser.getUserFromAuthentication());
-        UserDTO userDTO = serviceUser.findById(id,playlistDTOS,albumDTOS);
+        List<PlaylistDTO> playlistCustom = servicePlaylist.findByAllPlaylistUser(serviceUser.getUserFromAuthentication());
+        UserDTO userDTO = serviceUser.findById(id, playlistDTOS, albumDTOS, playlistCustom);
         if (userDTO == null) {
             return ResponseEntity.notFound().build();
         }
@@ -54,7 +58,8 @@ public class ControllerUser {
     public ResponseEntity<?> profile() {
         List<PlaylistDTO> playlistDTOS = serviceSavedPlaylists.findByPlaylist(serviceUser.getUserFromAuthentication());
         List<AlbumDTO> albumDTOS = serviceSavedPlaylists.findByAlbum(serviceUser.getUserFromAuthentication());
-        UserDTO userDTO = serviceUser.findByEmail(playlistDTOS,albumDTOS);
+        List<PlaylistDTO> playlistCustom = servicePlaylist.findByAllPlaylistUser(serviceUser.getUserFromAuthentication());
+        UserDTO userDTO = serviceUser.findByEmail(playlistDTOS, albumDTOS, playlistCustom);
         if (userDTO == null) {
             return ResponseEntity.notFound().build();
         }

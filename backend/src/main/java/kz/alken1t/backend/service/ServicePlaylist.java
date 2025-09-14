@@ -29,8 +29,6 @@ public class ServicePlaylist {
     private ServiceUser serviceUser;
     @Resource
     private RepositoryPlaylist repositoryplaylist;
-    @Resource
-    private RepositoryUser repositoryuser;
 
     @Resource
     private RepositoryPlaylistTracks repositoryplaylisttracks;
@@ -47,7 +45,7 @@ public class ServicePlaylist {
             playlistTracksDTO.setTrack(new TracksDTO(playlistTrack.getTrack().getTitle(), playlistTrack.getTrack().getDurationSec(), playlistTrack.getTrack().getAudioUrl(), playlistTrack.getTrack().getCoverUrl()));
             playlistTracks.add(playlistTracksDTO);
         }
-        playlistDTO.setPlaylists(playlistTracks);
+        playlistDTO.setInfoTracks(playlistTracks);
         return playlistDTO;
     }
 
@@ -116,6 +114,21 @@ public class ServicePlaylist {
             return null;
         }
         return new PlaylistDTO(playlist.getId(), playlist.getTitle(), playlist.getCoverUrl(), playlist.getCreatedAt());
+    }
+
+
+    public List<PlaylistDTO> findByAllPlaylistUser(User user) {
+        List<Playlists> playlists = repositoryplaylist.findAllByUserId(user.getId());
+        if (playlists.isEmpty()) {
+            return null;
+        }
+        playlists.sort((p1, p2) -> p1.getCreatedAt().compareTo(p2.getCreatedAt()));
+        List<PlaylistDTO> playlistDTO = new ArrayList<>();
+        for (Playlists playlist : playlists) {
+            playlistDTO.add(new PlaylistDTO(playlist.getId(), playlist.getTitle(), playlist.getCoverUrl(), playlist.getCreatedAt()));
+
+        }
+        return playlistDTO;
     }
 
 }

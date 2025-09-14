@@ -20,28 +20,21 @@ import java.util.List;
 public class ServiceUser {
     private RepositoryUser repositoryUser;
 
-    public UserDTO findById(Long id,List<PlaylistDTO> playlistDTOs,List<AlbumDTO> albumDTOs) {
+    public UserDTO findById(Long id, List<PlaylistDTO> playlistDTOs, List<AlbumDTO> albumDTOs, List<PlaylistDTO> playlistCustom) {
         User user = repositoryUser.findById(id).orElse(null);
         if (user == null) return null;
-        return returnUserDto(user,playlistDTOs,albumDTOs);
+        return returnUserDto(user, playlistDTOs, albumDTOs,playlistCustom);
     }
 
-    public UserDTO findByEmail(List<PlaylistDTO> playlistDTOs,List<AlbumDTO> albumDTOs) {
+    public UserDTO findByEmail(List<PlaylistDTO> playlistDTOs, List<AlbumDTO> albumDTOs, List<PlaylistDTO> playlistCustom) {
         User user = getUserFromAuthentication();
         if (user == null) return null;
-        return returnUserDto(user,playlistDTOs,albumDTOs);
+        return returnUserDto(user, playlistDTOs, albumDTOs,playlistCustom);
     }
 
 
-    public UserDTO returnUserDto(User user,List<PlaylistDTO> playlistDTOs,List<AlbumDTO> albumDTOs) {
-        user.getPlaylists().forEach(playlist -> {
-            playlist.setUser(null);
-        });
-        Collections.sort(user.getPlaylists());
-        user.getPlaylists().forEach(playlist -> {
-            playlist.setPlaylistTracks(null);
-        });
-        return new UserDTO(user.getId(), user.getUsername(), user.getImage(), user.getPlaylists(),albumDTOs, playlistDTOs);
+    public UserDTO returnUserDto(User user, List<PlaylistDTO> playlistDTOs, List<AlbumDTO> albumDTOs, List<PlaylistDTO> playlistCustom) {
+        return new UserDTO(user.getId(), user.getUsername(), user.getImage(), playlistCustom, albumDTOs, playlistDTOs);
     }
 
     public User getUserFromAuthentication() {

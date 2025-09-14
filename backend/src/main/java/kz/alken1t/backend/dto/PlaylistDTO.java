@@ -19,7 +19,7 @@ public class PlaylistDTO {
     private String title;
     private String coverUrl;
     private LocalDate createdAt;
-    private List<PlaylistTracksDTO> playlists;
+    private List<PlaylistTracksDTO> infoTracks;
 
     public PlaylistDTO(Long id,String title, String coverUrl, LocalDate createdAt) {
         this.id = id;
