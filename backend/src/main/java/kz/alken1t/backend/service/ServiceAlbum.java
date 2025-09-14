@@ -1,5 +1,6 @@
 package kz.alken1t.backend.service;
 
+import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import kz.alken1t.backend.dto.AlbumDTO;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Service;
 @Service
 @AllArgsConstructor
 public class ServiceAlbum {
+    @Resource
     private RepositoryAlbum repositoryAlbum;
 
     public AlbumDTO getAlbum(Long id) {

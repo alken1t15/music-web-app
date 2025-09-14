@@ -1,11 +1,12 @@
 package kz.alken1t.backend.repository;
 
-import kz.alken1t.backend.dto.SavedPlaylistUserDTO;
 import kz.alken1t.backend.entity.Albums;
 import kz.alken1t.backend.entity.Playlists;
 import kz.alken1t.backend.entity.SavedPlaylists;
 import kz.alken1t.backend.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -15,7 +16,8 @@ public interface RepositorySavedPlaylists extends JpaRepository<SavedPlaylists, 
 
     Optional<SavedPlaylists> findByUserAndAlbum(User user, Albums album);
 
-    List<SavedPlaylists> findAllByUserAndPlaylistNotNull(User user);
-
-    List<SavedPlaylists> findAllByUserAndAlbumNotNull(User user);
+    @Query("select s from SavedPlaylists s where s.user.id=:id and s.playlist is not null and s.album is null ")
+    List<SavedPlaylists> findAllByUserIdAndPlaylistNotNull(@Param("id") Long userId);
+    @Query("select s from SavedPlaylists s where s.user.id=:id and s.album is not null and s.playlist is null ")
+    List<SavedPlaylists> findAllByUserIdAndAlbumNotNull(@Param("id")Long userId);
 }

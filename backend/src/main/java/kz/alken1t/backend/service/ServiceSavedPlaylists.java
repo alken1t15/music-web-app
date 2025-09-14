@@ -69,27 +69,27 @@ public class ServiceSavedPlaylists {
     }
 
     public List<PlaylistDTO> findByPlaylist(User user) {
-        List<SavedPlaylists> playlists = repositorySavedPlaylists.findAllByUserAndPlaylistNotNull(user);
+        List<SavedPlaylists> playlists = repositorySavedPlaylists.findAllByUserIdAndPlaylistNotNull(user.getId());
         playlists.sort(Comparator.comparing(SavedPlaylists::getCreatedAt));
         if (playlists.isEmpty()) {
             return Collections.emptyList();
         }
         List<PlaylistDTO> playlistDTOList = new ArrayList<>();
         for (SavedPlaylists savedPlaylists : playlists) {
-            playlistDTOList.add(servicePlaylist.findByPlaylistId(savedPlaylists.getId()));
+            playlistDTOList.add(servicePlaylist.findByPlaylistId(savedPlaylists.getPlaylist().getId()));
         }
         return playlistDTOList;
     }
 
     public List<AlbumDTO> findByAlbum(User user) {
-        List<SavedPlaylists> playlists = repositorySavedPlaylists.findAllByUserAndAlbumNotNull(user);
+        List<SavedPlaylists> playlists = repositorySavedPlaylists.findAllByUserIdAndAlbumNotNull(user.getId());
         playlists.sort(Comparator.comparing(SavedPlaylists::getCreatedAt));
         if (playlists.isEmpty()) {
             return Collections.emptyList();
         }
         List<AlbumDTO> albumDTOS = new ArrayList<>();
         for (SavedPlaylists savedPlaylists : playlists) {
-            albumDTOS.add(serviceAlbum.findByAlbumId(savedPlaylists.getId()));
+            albumDTOS.add(serviceAlbum.findByAlbumId(savedPlaylists.getAlbum().getId()));
         }
         return albumDTOS;
     }

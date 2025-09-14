@@ -108,23 +108,23 @@ CREATE TABLE tracks
 );
 
 insert into tracks (album_id, title, duration_sec, cover_url, audio_url, track_number)
-values (1, 'Мы и Есть Любовь', 4323, 'lazarev1.jpg',
-        'lazarev1.mp3', 1);
+values (1, 'Мы и Есть Любовь', 241, 'lazarev1.jpg', 'lazarev1.mp3', 1);
+
 insert into tracks (album_id, title, duration_sec, cover_url, audio_url, track_number)
-values (1, 'Голубоглазая', 4323, 'lazarev1.jpg',
-        'lazarev2.mp3', 2);
+values (1, 'Голубоглазая', 226, 'lazarev1.jpg', 'lazarev2.mp3', 2);
+
 insert into tracks (album_id, title, duration_sec, cover_url, audio_url, track_number)
-values (1, 'Безответно', 4323, 'lazarev1.jpg',
-        'lazarev3.mp3', 3);
+values (1, 'Безответно', 252, 'lazarev1.jpg', 'lazarev3.mp3', 3);
+
 insert into tracks (album_id, title, duration_sec, cover_url, audio_url, track_number)
-values (1, 'Прощай, моя тоска', 4323, 'lazarev1.jpg',
-        'lazarev4.mp3', 4);
+values (1, 'Прощай, моя тоска', 233, 'lazarev1.jpg', 'lazarev4.mp3', 4);
+
 insert into tracks (album_id, title, duration_sec, cover_url, audio_url, track_number)
-values (1, 'Тут или Там', 4323, 'lazarev1.jpg',
-        'lazarev5.mp3', 5);
+values (1, 'Тут или Там', 245, 'lazarev1.jpg', 'lazarev5.mp3', 5);
+
 insert into tracks (album_id, title, duration_sec, cover_url, audio_url, track_number)
-values (2, 'Самая-самая', 4323, 'krid1.jpg',
-        'krid1.mp3', 1);
+values (2, 'Самая-самая', 218, 'krid1.jpg', 'krid1.mp3', 1);
+
 
 -- Daft Punk – Random Access Memories
 INSERT INTO tracks (album_id, title, duration_sec, cover_url, audio_url, track_number)

@@ -24,11 +24,11 @@ public class SavedPlaylists {
     @JoinColumn(name = "user_id")
     private User user;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne()
     @JoinColumn(name = "playlist_id")
     private Playlists playlist;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne()
     @JoinColumn(name = "albums_id")
     private Albums album;
 
