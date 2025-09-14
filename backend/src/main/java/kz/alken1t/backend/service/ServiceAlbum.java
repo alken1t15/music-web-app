@@ -13,12 +13,22 @@ import org.springframework.stereotype.Service;
 public class ServiceAlbum {
     private RepositoryAlbum repositoryAlbum;
 
-    public AlbumDTO findById(Long id) {
-        Albums album = repositoryAlbum.findById(id).orElse(null);
+    public AlbumDTO getAlbum(Long id) {
+        Albums album = findById(id);
         if (album == null) return null;
-        AlbumDTO albumDTO = new AlbumDTO(album.getTitle(),album.getDescription(),album.getCoverUrl(),album.getReleaseDate());
+        AlbumDTO albumDTO = new AlbumDTO(album.getId(), album.getTitle(), album.getDescription(), album.getCoverUrl(), album.getReleaseDate());
         album.getTracks().forEach(tracks -> tracks.setAlbum(null));
         albumDTO.setTracks(album.getTracks());
         return albumDTO;
+    }
+
+    public AlbumDTO findByAlbumId(Long id) {
+        Albums album = findById(id);
+        if (album == null) return null;
+        return new AlbumDTO(album.getId(), album.getTitle(), album.getDescription(), album.getCoverUrl(), album.getReleaseDate());
+    }
+
+    public Albums findById(Long id) {
+        return repositoryAlbum.findById(id).orElse(null);
     }
 }

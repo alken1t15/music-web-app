@@ -26,9 +26,9 @@ import java.util.List;
 @Service
 public class ServicePlaylist {
     @Resource
-    private RepositoryPlaylist repositoryplaylist;
+    private ServiceUser serviceUser;
     @Resource
-    private RepositoryUser repositoryuser;
+    private RepositoryPlaylist repositoryplaylist;
 
     @Resource
     private RepositoryPlaylistTracks repositoryplaylisttracks;
@@ -38,20 +38,19 @@ public class ServicePlaylist {
         if (playlist == null) {
             return null;
         }
-        PlaylistDTO playlistDTO = new PlaylistDTO(playlist.getTitle(), playlist.getCoverUrl(), playlist.getCreatedAt());
+        PlaylistDTO playlistDTO = new PlaylistDTO(playlist.getId(), playlist.getTitle(), playlist.getCoverUrl(), playlist.getCreatedAt());
         List<PlaylistTracksDTO> playlistTracks = new ArrayList<>();
         for (PlaylistTracks playlistTrack : playlist.getPlaylistTracks()) {
             PlaylistTracksDTO playlistTracksDTO = new PlaylistTracksDTO(playlistTrack.getAddedAt(), playlistTrack.getTrackOrder());
             playlistTracksDTO.setTrack(new TracksDTO(playlistTrack.getTrack().getTitle(), playlistTrack.getTrack().getDurationSec(), playlistTrack.getTrack().getAudioUrl(), playlistTrack.getTrack().getCoverUrl()));
             playlistTracks.add(playlistTracksDTO);
         }
-        playlistDTO.setPlaylists(playlistTracks);
+        playlistDTO.setInfoTracks(playlistTracks);
         return playlistDTO;
     }
 
     public Boolean createPlayList(@Valid PlaylistCreateDTO dto) {
-        SecurityContext securityContext = SecurityContextHolder.getContext();
-        User user = repositoryuser.findByEmail(securityContext.getAuthentication().getName()).orElse(null);
+        User user = serviceUser.getUserFromAuthentication();
         Playlists playlist = repositoryplaylist.findByUserIdAndTitle(user.getId(), dto.getTitle());
         if (playlist == null) {
             playlist = new Playlists(dto.getTitle(), dto.getIsPublic(), dto.getCoverUrl(), LocalDate.now(), user);
@@ -62,9 +61,8 @@ public class ServicePlaylist {
     }
 
     public Boolean editPlayList(@Valid PlaylistEditDTO dto) {
-        SecurityContext securityContext = SecurityContextHolder.getContext();
-        User user = repositoryuser.findByEmail(securityContext.getAuthentication().getName()).orElse(null);
-        Playlists playlist = repositoryplaylist.findByUserIdAndId(user.getId(), dto.getId());
+        User user = serviceUser.getUserFromAuthentication();
+        Playlists playlist = repositoryplaylist.findByUserIdAndId(user.getId(), dto.getId()).orElse(null);
         if (playlist != null) {
             playlist.setTitle(dto.getTitle());
             playlist.setIsPublic(dto.getIsPublic());
@@ -81,9 +79,8 @@ public class ServicePlaylist {
     }
 
     public Boolean deletePlayList(@Valid @Min(0) @NotNull Long id) {
-        SecurityContext securityContext = SecurityContextHolder.getContext();
-        User user = repositoryuser.findByEmail(securityContext.getAuthentication().getName()).orElse(null);
-        Playlists playlist = repositoryplaylist.findByUserIdAndId(user.getId(), id);
+        User user = serviceUser.getUserFromAuthentication();
+        Playlists playlist = repositoryplaylist.findByUserIdAndId(user.getId(), id).orElse(null);
         if (playlist != null) {
             repositoryplaylist.delete(playlist);
             return true;
@@ -92,7 +89,14 @@ public class ServicePlaylist {
     }
 
     public ResponseEntity<?> findMusicInPlayList(@Valid PlayListMusicFindDTO dto) {
-        List<PlaylistTracks> tracks = repositoryplaylisttracks.findByPlaylistIdAndTrackTittle(dto.getId(), dto.getTitle());
+        User user = serviceUser.getUserFromAuthentication();
+        Boolean isPublic = repositoryplaylisttracks.findByPlaylistIsPublic(dto.getId());
+        List<PlaylistTracks> tracks;
+        if (!isPublic) {
+            tracks = repositoryplaylisttracks.findByPlaylistIdAndTrackTittleIfNotPublic(dto.getId(), user.getId(), dto.getTitle());
+        } else {
+            tracks = repositoryplaylisttracks.findByPlaylistIdAndTrackTittle(dto.getId(), dto.getTitle());
+        }
         if (tracks.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
@@ -103,4 +107,28 @@ public class ServicePlaylist {
         }
         return new ResponseEntity<>(tracksDTO, HttpStatus.OK);
     }
+
+    public PlaylistDTO findByPlaylistId(Long id) {
+        Playlists playlist = repositoryplaylist.findById(id).orElse(null);
+        if (playlist == null) {
+            return null;
+        }
+        return new PlaylistDTO(playlist.getId(), playlist.getTitle(), playlist.getCoverUrl(), playlist.getCreatedAt());
+    }
+
+
+    public List<PlaylistDTO> findByAllPlaylistUser(User user) {
+        List<Playlists> playlists = repositoryplaylist.findAllByUserId(user.getId());
+        if (playlists.isEmpty()) {
+            return null;
+        }
+        playlists.sort((p1, p2) -> p1.getCreatedAt().compareTo(p2.getCreatedAt()));
+        List<PlaylistDTO> playlistDTO = new ArrayList<>();
+        for (Playlists playlist : playlists) {
+            playlistDTO.add(new PlaylistDTO(playlist.getId(), playlist.getTitle(), playlist.getCoverUrl(), playlist.getCreatedAt()));
+
+        }
+        return playlistDTO;
+    }
+
 }

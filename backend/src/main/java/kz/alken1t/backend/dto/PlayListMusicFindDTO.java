@@ -17,9 +17,9 @@ import lombok.Setter;
 public class PlayListMusicFindDTO {
     @NotNull
     @Min(0)
-    @Schema(name = "Id плейлиста",example = "6")
+    @Schema(description = "Id плейлиста",example = "6")
     private Long id;
     @NotBlank
-    @Schema(name = "Название песни")
+    @Schema(description = "Название песни", example = "Безответно")
     private String title;
 }

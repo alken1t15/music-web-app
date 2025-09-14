@@ -31,6 +31,8 @@ public class User {
     private List<Playlists> playlists;
     @Column(name = "image_url")
     private String image;
+    @OneToMany(mappedBy = "user")
+    private List<SavedPlaylists> savedPlaylists;
 
 
     public User(String email, String password, String role) {
@@ -48,4 +50,13 @@ public class User {
         this.country = country;
         this.image = image;
     }
+
+    public User(String username, String password, String role, String email) {
+        this.username = username;
+        this.password = password;
+        this.role = role;
+        this.email = email;
+    }
+
+
 }

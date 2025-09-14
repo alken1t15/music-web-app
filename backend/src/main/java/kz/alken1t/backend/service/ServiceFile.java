@@ -10,6 +10,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 public class ServiceFile {
@@ -38,53 +40,85 @@ public class ServiceFile {
         return path;
     }
 
-    public ResponseEntity<String> uploadFile(MultipartFile file) {
-        try {
-            // Получаем имя файла и расширение
-            String filename = file.getOriginalFilename();
-            if (filename == null || filename.isEmpty()) {
-                return ResponseEntity.badRequest().body("Имя файла пустое");
-            }
-
-            int dotIndex = filename.lastIndexOf(".");
-            if (dotIndex == -1) {
-                return ResponseEntity.badRequest().body("Файл без расширения");
-            }
-
-            String extension = filename.substring(dotIndex + 1).toLowerCase();
-            Path uploadPath;
-
-            // Разделяем файлы по папкам
-            switch (extension) {
-                case "mp3":
-                    uploadPath = Paths.get(music);
-                    break;
-                case "png":
-                case "jpg":
-                case "jpeg":
-                    uploadPath = Paths.get(img);
-                    break;
-                default:
-                    return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
-                            .body("Недопустимый тип файла: " + extension);
-            }
-
-            // Создаем директорию, если её нет
-            if (!Files.exists(uploadPath)) {
-                Files.createDirectories(uploadPath);
-            }
-
-            // Путь сохранения файла
-            Path filePath = uploadPath.resolve(filename);
-
-            // Сохраняем файл
-            file.transferTo(filePath);
-
-            return ResponseEntity.ok("Файл успешно сохранён: " + filePath);
-        } catch (IOException e) {
-            e.printStackTrace();
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Ошибка сохранения файла: " + e.getMessage());
+    public ResponseEntity<String> uploadFile(List<MultipartFile> files) {
+        if (files == null || files.isEmpty()) {
+            return ResponseEntity.badRequest().body("Файлы не предоставлены");
         }
+
+        List<String> successMessages = new ArrayList<>();
+        List<String> errorMessages = new ArrayList<>();
+
+        for (MultipartFile file : files) {
+            try {
+                if (file.isEmpty()) {
+                    errorMessages.add("Файл пустой: " + file.getOriginalFilename());
+                    continue;
+                }
+
+                String filename = file.getOriginalFilename();
+                if (filename == null || filename.isEmpty()) {
+                    errorMessages.add("Имя файла пустое");
+                    continue;
+                }
+
+                int dotIndex = filename.lastIndexOf(".");
+                if (dotIndex == -1) {
+                    errorMessages.add("Файл без расширения: " + filename);
+                    continue;
+                }
+
+                String extension = filename.substring(dotIndex + 1).toLowerCase();
+                Path uploadPath;
+
+                switch (extension) {
+                    case "mp3":
+                        uploadPath = Paths.get(music);
+                        break;
+                    case "png":
+                    case "jpg":
+                    case "jpeg":
+                        uploadPath = Paths.get(img);
+                        break;
+                    default:
+                        errorMessages.add("Недопустимый тип файла: " + filename);
+                        continue;
+                }
+
+                // Создаем директорию, если её нет
+                if (!Files.exists(uploadPath)) {
+                    Files.createDirectories(uploadPath);
+                }
+
+                // Путь сохранения файла
+                Path filePath = uploadPath.resolve(filename);
+
+                // Сохраняем файл
+                file.transferTo(filePath);
+                successMessages.add("Файл успешно сохранён: " + filePath);
+
+            } catch (IOException e) {
+                errorMessages.add("Ошибка сохранения файла " + file.getOriginalFilename() + ": " + e.getMessage());
+            }
+        }
+
+        // Формируем итоговый ответ
+        if (successMessages.isEmpty() && errorMessages.isEmpty()) {
+            return ResponseEntity.badRequest().body("Нет файлов для обработки");
+        }
+
+        StringBuilder response = new StringBuilder();
+        if (!successMessages.isEmpty()) {
+            response.append("Успешно: ").append(String.join("; ", successMessages));
+        }
+        if (!errorMessages.isEmpty()) {
+            if (!successMessages.isEmpty()) response.append("\n");
+            response.append("Ошибки: ").append(String.join("; ", errorMessages));
+        }
+
+        if (!errorMessages.isEmpty() && successMessages.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response.toString());
+        }
+
+        return ResponseEntity.ok(response.toString());
     }
 }

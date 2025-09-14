@@ -28,6 +28,8 @@ public class Albums {
     @ManyToOne
     @JoinColumn(name = "artist_id")
     private Artists artist;
+    @OneToMany(mappedBy = "album")
+    private List<SavedPlaylists> savedPlaylists;
 
     public Albums(String title, String coverUrl, LocalDate releaseDate) {
         this.title = title;

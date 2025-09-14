@@ -20,6 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 @RestController
 @RequestMapping("/file")
@@ -58,7 +59,7 @@ public class ControllerFile {
     @ApiResponse(responseCode = "403", description = "Отказано в доступе")
     @ApiResponse(responseCode = "404", description = "Файл не найден")
     @PostMapping("/upload")
-    public ResponseEntity<String> uploadFile(@RequestParam("file") MultipartFile file) {
-        return serviceFile.uploadFile(file);
+    public ResponseEntity<String> uploadFile(@RequestParam("files") List<MultipartFile> files) {
+        return serviceFile.uploadFile(files);
     }
 }
