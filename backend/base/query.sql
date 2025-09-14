@@ -14,13 +14,13 @@ CREATE TABLE users
 );
 
 insert into users (username, password, role, email, birthdate, image_url, country)
-values ('alken1t', '$2a$12$zKw6Cqc.ng82Vl265A3kouQFEJ.Z6z9XVzjo1J2OVBNpGLd9soo.u', 'user', 'alex.0410@mail.ru',
+values ('alken1t', '$2a$12$llUyFMhgZZqT710qGHRykun/GkNounIEJdZrlZmIcfkMyyRLAwWH2', 'user', 'alex.0410@mail.ru',
         '2004-08-12', 'favorite.png', 'Казахстан');
 insert into users (username, password, role, email, birthdate, image_url, country)
-values ('kramzos', '$2a$12$zKw6Cqc.ng82Vl265A3kouQFEJ.Z6z9XVzjo1J2OVBNpGLd9soo.u', 'user', 'kramzos@mail.ru',
-        '2001-02-16', 'favorite.png', 'Казахстан');
+values ('kramzos', '$2a$12$VRV1xCvH0zOlQPOzT3S06OvzDjrLZbndStDSO.Y.gTUbY03rLzlWK', 'user', 'kramzos@mail.ru',
+        '2001-02-16', 'favorite.png', 'Россия');
 insert into users (username, password, role, email, birthdate, image_url, country)
-values ('likesnice', '$2a$12$zKw6Cqc.ng82Vl265A3kouQFEJ.Z6z9XVzjo1J2OVBNpGLd9soo.u', 'user', 'likesnice@mail.ru',
+values ('likesnice', '$2a$12$nCYmNedf4kl.oCFnspq2ju4D9dAP8o3E/vUCDKWt4/DUyWTtO6kFe', 'user', 'likesnice@mail.ru',
         '1988-03-17', 'favorite.png', 'Казахстан');
 -- 2. Артисты (только официальные)
 CREATE TABLE artists
@@ -35,6 +35,15 @@ insert into artists (username, bio, image_url)
 values ('Сергей Лазарев', 'Я Лазарев', 'lazarev1.jpg');
 insert into artists (username, bio, image_url)
 values ('Егор Крид', 'Я Крид', 'krid1.jpg');
+
+-- Примеры артистов
+INSERT INTO artists (username, bio, image_url)
+VALUES
+    ('Daft Punk', 'Французский электронный дуэт, один из самых влиятельных в истории электронной музыки.', 'daftpunk.jpg'),
+    ('Adele', 'Британская певица и автор песен, обладательница множества премий Grammy.', 'adele.jpg'),
+    ('The Weeknd', 'Канадский певец, автор песен и продюсер, известный своим уникальным стилем.', 'theweeknd.jpg'),
+    ('Би-2', 'Российская рок-группа, созданная в 1988 году.', 'bi2.jpg');
+
 -- 3. Альбомы
 CREATE TABLE albums
 (
@@ -52,6 +61,37 @@ values ((select s.id from artists s where s.username = 'Сергей Лазар�
 insert into albums (artist_id, title, cover_url, release_date)
 values ((select s.id from artists s where s.username = 'Егор Крид'), 'Самая-самая', 'krid1.jpg',
         '11-07-2025');
+-- Альбом Daft Punk
+INSERT INTO albums (artist_id, title, cover_url, release_date, description)
+VALUES ((SELECT s.id FROM artists s WHERE s.username = 'Daft Punk'),
+        'Random Access Memories',
+        'daftpunk_ram.jpg',
+        '2013-05-17',
+        'Альбом, получивший премию Grammy, с хитом Get Lucky');
+
+-- Альбом Adele
+INSERT INTO albums (artist_id, title, cover_url, release_date, description)
+VALUES ((SELECT s.id FROM artists s WHERE s.username = 'Adele'),
+        '25',
+        'adele25.jpg',
+        '2015-11-20',
+        'Альбом с легендарным синглом Hello');
+
+-- Альбом The Weeknd
+INSERT INTO albums (artist_id, title, cover_url, release_date, description)
+VALUES ((SELECT s.id FROM artists s WHERE s.username = 'The Weeknd'),
+        'After Hours',
+        'theweeknd_afterhours.png',
+        '2020-03-20',
+        'Альбом с хитом Blinding Lights');
+
+-- Альбом Би-2
+INSERT INTO albums (artist_id, title, cover_url, release_date, description)
+VALUES ((SELECT s.id FROM artists s WHERE s.username = 'Би-2'),
+        'Горизонт событий',
+        'bi2_gorizont.jpg',
+        '2017-09-29',
+        'Один из самых популярных альбомов группы');
 
 -- 4. Треки
 CREATE TABLE tracks
@@ -86,6 +126,26 @@ insert into tracks (album_id, title, duration_sec, cover_url, audio_url, track_n
 values (2, 'Самая-самая', 4323, 'krid1.jpg',
         'krid1.mp3', 1);
 
+-- Daft Punk – Random Access Memories
+INSERT INTO tracks (album_id, title, duration_sec, cover_url, audio_url, track_number)
+VALUES (2, 'Give Life Back to Music', 269, 'daftpunk_ram.jpg', 'give_life.mp3', 1),
+       (2, 'Get Lucky', 369, 'daftpunk_ram.jpg', 'get_lucky.mp3', 2);
+
+-- Adele – 25
+INSERT INTO tracks (album_id, title, duration_sec, cover_url, audio_url, track_number)
+VALUES (3, 'Hello', 295, 'adele25.jpg', 'hello.mp3', 1),
+       (3, 'Send My Love (To Your New Lover)', 223, 'adele25.jpg', 'send_my_love.mp3', 2);
+
+-- The Weeknd – After Hours
+INSERT INTO tracks (album_id, title, duration_sec, cover_url, audio_url, track_number)
+VALUES (4, 'Blinding Lights', 200, 'theweeknd_afterhours.png', 'blinding_lights.mp3', 1),
+       (4, 'In Your Eyes', 240, 'theweeknd_afterhours.png', 'in_your_eyes.mp3', 2);
+
+-- Би-2 – Горизонт событий
+INSERT INTO tracks (album_id, title, duration_sec, cover_url, audio_url, track_number)
+VALUES (5, 'Пекло', 330, 'bi2_gorizont.jpg', 'peklo.mp3', 1),
+       (5, 'Лётчик', 278, 'bi2_gorizont.jpg', 'letchik.mp3', 2);
+
 -- 5. Связь треков и артистов (многие ко многим)
 CREATE TABLE track_artists
 (
@@ -101,6 +161,16 @@ CREATE TABLE genres
     name VARCHAR(100) UNIQUE NOT NULL -- Название жанра (уникально)
 );
 
+INSERT INTO genres (name)
+VALUES ('Pop'),
+       ('Rock'),
+       ('Electronic'),
+       ('R&B'),
+       ('Hip-Hop'),
+       ('Jazz'),
+       ('Classical');
+
+
 -- 7. Связь треков и жанров (многие ко многим)
 CREATE TABLE track_genres
 (
@@ -108,6 +178,34 @@ CREATE TABLE track_genres
     genre_id INT REFERENCES genres (id) ON DELETE CASCADE, -- Жанр
     PRIMARY KEY (track_id, genre_id)
 );
+-- Сергей Лазарев — альбом "Мы и Есть Любовь" (все треки → Pop)
+INSERT INTO track_genres (track_id, genre_id)
+VALUES
+    ((SELECT t.id FROM tracks t JOIN albums a ON a.id=t.album_id
+      WHERE t.title='Мы и Есть Любовь' AND a.title='Мы и Есть Любовь'),
+     (SELECT id FROM genres WHERE name='Pop')),
+
+    ((SELECT t.id FROM tracks t JOIN albums a ON a.id=t.album_id
+      WHERE t.title='Голубоглазая' AND a.title='Мы и Есть Любовь'),
+     (SELECT id FROM genres WHERE name='Pop')),
+
+    ((SELECT t.id FROM tracks t JOIN albums a ON a.id=t.album_id
+      WHERE t.title='Безответно' AND a.title='Мы и Есть Любовь'),
+     (SELECT id FROM genres WHERE name='Pop')),
+
+    ((SELECT t.id FROM tracks t JOIN albums a ON a.id=t.album_id
+      WHERE t.title='Прощай, моя тоска' AND a.title='Мы и Есть Любовь'),
+     (SELECT id FROM genres WHERE name='Pop')),
+
+    ((SELECT t.id FROM tracks t JOIN albums a ON a.id=t.album_id
+      WHERE t.title='Тут или Там' AND a.title='Мы и Есть Любовь'),
+     (SELECT id FROM genres WHERE name='Pop'));
+
+-- Егор Крид — "Самая-самая" (Pop)
+-- (альбом у тебя не задан явно, поэтому только по названию трека)
+INSERT INTO track_genres (track_id, genre_id)
+VALUES ((SELECT t.id FROM tracks t WHERE t.title='Самая-самая'),
+        (SELECT id FROM genres WHERE name='Pop'));
 
 -- 8. Плейлисты
 CREATE TABLE playlists
@@ -120,13 +218,15 @@ CREATE TABLE playlists
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP          -- Дата создания
 );
 insert into playlists (user_id, title, is_public, cover_url, created_at)
-values ((select s.id from users s where s.username = 'alken1t'), 'Favorite', false, 'favorite.png', CURRENT_DATE);
+values ((select s.id from users s where s.username = 'alken1t'), 'Favorite', false, 'favorite.jpg', CURRENT_DATE);
 insert into playlists (user_id, title, is_public, cover_url, created_at)
-values ((select s.id from users s where s.username = 'kramzos'), 'Favorite', false, 'favorite.png', CURRENT_DATE);
+values ((select s.id from users s where s.username = 'kramzos'), 'Favorite', false, 'favorite.jpg', CURRENT_DATE);
 insert into playlists (user_id, title, is_public, cover_url, created_at)
-values ((select s.id from users s where s.username = 'likesnice'), 'Favorite', false, 'favorite.png', CURRENT_DATE);
+values ((select s.id from users s where s.username = 'likesnice'), 'Favorite', false, 'favorite.jpg', CURRENT_DATE);
 insert into playlists (user_id, title, is_public, cover_url, created_at)
-values ((select s.id from users s where s.username = 'kramzos'), 'Fonk', true, 'favorite.png', CURRENT_DATE);
+values ((select s.id from users s where s.username = 'kramzos'), 'Fonk', true, 'bd4c544e5af76494444c0f59c1bb9ef0.jpg', CURRENT_DATE);
+insert into playlists (user_id, title, is_public, cover_url, created_at)
+values ((select s.id from users s where s.username = 'alken1t'), 'Классика', true, 'a9743984532504a61312c92756e4f29c.jpg', CURRENT_DATE);
 -- 9. Связь треков и плейлистов
 CREATE TABLE playlist_tracks
 (
@@ -150,6 +250,22 @@ insert into playlist_tracks (playlist_id, track_id, added_at, track_order)
 values (3, 5, current_date, 1);
 insert into playlist_tracks (playlist_id, track_id, added_at, track_order)
 values (4, 3, current_date, 1);
+
+insert into playlist_tracks (playlist_id, track_id, added_at, track_order)
+values (5, 3, current_date, 1);
+insert into playlist_tracks (playlist_id, track_id, added_at, track_order)
+values (5, 4, current_date, 2);
+insert into playlist_tracks (playlist_id, track_id, added_at, track_order)
+values (5, 7, current_date, 1);
+
+insert into playlist_tracks (playlist_id, track_id, added_at, track_order)
+values (4, 7, current_date, 1);
+insert into playlist_tracks (playlist_id, track_id, added_at, track_order)
+values (4, 8, current_date, 1);
+insert into playlist_tracks (playlist_id, track_id, added_at, track_order)
+values (4, 9, current_date, 1);
+insert into playlist_tracks (playlist_id, track_id, added_at, track_order)
+values (4, 10, current_date, 1);
 
 -- 10. История прослушивания
 CREATE TABLE listening_history
@@ -190,4 +306,24 @@ CREATE TABLE saved_playlists
     saved_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP             -- Когда сохранил
 );
 insert into saved_playlists (user_id, playlist_id, saved_at)
-values ('1', 4, now())
+values ('1', 4, now());
+insert into saved_playlists (user_id, albums_id, saved_at)
+values ('1', 2, now());
+insert into saved_playlists (user_id, albums_id, saved_at)
+values ('1', 3, now());
+
+insert into saved_playlists (user_id, albums_id, saved_at)
+values ('2', 4, now());
+insert into saved_playlists (user_id, albums_id, saved_at)
+values ('2', 1, now());
+insert into saved_playlists (user_id, playlist_id, saved_at)
+values ('2', 5, now());
+
+insert into saved_playlists (user_id, playlist_id, saved_at)
+values ('3', 5, now());
+insert into saved_playlists (user_id, playlist_id, saved_at)
+values ('3', 4, now());
+insert into saved_playlists (user_id, albums_id, saved_at)
+values ('3', 6, now());
+insert into saved_playlists (user_id, albums_id, saved_at)
+values ('3', 4, now());
