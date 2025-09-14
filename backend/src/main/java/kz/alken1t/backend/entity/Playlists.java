@@ -29,6 +29,8 @@ public class Playlists implements Comparable<Playlists> {
     private User user;
     @OneToMany(mappedBy = "playlist")
     private List<PlaylistTracks> playlistTracks;
+    @OneToMany(mappedBy = "playlist")
+    private List<SavedPlaylists> savedPlaylists;
 
     public Playlists(String title, Boolean isPublic, String coverUrl, LocalDate createdAt, User user) {
         this.title = title;

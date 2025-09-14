@@ -22,7 +22,7 @@ public class RepositoryPlaylistTracksTest {
     @Resource
     private RepositoryPlaylistTracks repositoryPlaylistTracks;
     @Resource
-    private RepositoryPlaylists repositoryPlaylists;
+    private RepositoryPlaylist repositoryPlaylists;
     @Resource
     private RepositoryUser repositoryUser;
     @Resource

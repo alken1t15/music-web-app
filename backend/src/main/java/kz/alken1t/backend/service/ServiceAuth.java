@@ -4,7 +4,7 @@ import jakarta.annotation.Resource;
 import kz.alken1t.backend.dto.UserRegisterDTO;
 import kz.alken1t.backend.entity.Playlists;
 import kz.alken1t.backend.entity.User;
-import kz.alken1t.backend.repository.RepositoryPlaylists;
+import kz.alken1t.backend.repository.RepositoryPlaylist;
 import kz.alken1t.backend.repository.RepositoryUser;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -17,7 +17,7 @@ public class ServiceAuth {
     private RepositoryUser repositoryUser;
 
     @Resource
-    private RepositoryPlaylists repositoryPlaylists;
+    private RepositoryPlaylist repositoryPlaylists;
 
     @Resource
     private PasswordEncoder passwordEncoder;
