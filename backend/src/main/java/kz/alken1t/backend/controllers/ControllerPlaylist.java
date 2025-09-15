@@ -27,8 +27,6 @@ import org.springframework.web.bind.annotation.*;
 public class ControllerPlaylist {
     @Resource
     private ServicePlaylist serviceplaylist;
-    @Resource
-    private ServiceUser serviceUser;
 
     @GetMapping("/{id}")
     @SecurityRequirement(name = "JWT")

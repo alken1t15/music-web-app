@@ -42,7 +42,7 @@ public class ServicePlaylist {
         List<PlaylistTracksDTO> playlistTracks = new ArrayList<>();
         for (PlaylistTracks playlistTrack : playlist.getPlaylistTracks()) {
             PlaylistTracksDTO playlistTracksDTO = new PlaylistTracksDTO(playlistTrack.getAddedAt(), playlistTrack.getTrackOrder());
-            playlistTracksDTO.setTrack(new TracksDTO(playlistTrack.getTrack().getTitle(), playlistTrack.getTrack().getDurationSec(), playlistTrack.getTrack().getAudioUrl(), playlistTrack.getTrack().getCoverUrl()));
+            playlistTracksDTO.setTrack(new TracksDTO(playlistTrack.getTrack().getId(), playlistTrack.getTrack().getTitle(), playlistTrack.getTrack().getDurationSec(), playlistTrack.getTrack().getAudioUrl(), playlistTrack.getTrack().getCoverUrl()));
             playlistTracks.add(playlistTracksDTO);
         }
         playlistDTO.setInfoTracks(playlistTracks);
@@ -103,7 +103,7 @@ public class ServicePlaylist {
         List<TracksDTO> tracksDTO = new ArrayList<>();
         for (PlaylistTracks playlistTracks : tracks) {
             Tracks track = playlistTracks.getTrack();
-            tracksDTO.add(new TracksDTO(track.getTitle(), track.getDurationSec(), track.getAudioUrl(), track.getCoverUrl()));
+            tracksDTO.add(new TracksDTO(track.getId(),track.getTitle(), track.getDurationSec(), track.getAudioUrl(), track.getCoverUrl()));
         }
         return new ResponseEntity<>(tracksDTO, HttpStatus.OK);
     }
