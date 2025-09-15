@@ -9,14 +9,17 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import kz.alken1t.backend.dto.AlbumDTO;
+import kz.alken1t.backend.dto.TracksDTO;
 import kz.alken1t.backend.service.ServiceAlbum;
+import kz.alken1t.backend.service.ServiceTracks;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/album")
@@ -25,6 +28,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class ControllerAlbum {
     @Resource
     private ServiceAlbum serviceAlbum;
+    @Resource
+    private ServiceTracks serviceTracks;
 
     @GetMapping("/{id}")
     @SecurityRequirement(name = "JWT")
@@ -32,10 +37,7 @@ public class ControllerAlbum {
     @ApiResponse(responseCode = "403", description = "Отказано в доступе")
     @ApiResponse(responseCode = "404", description = "Альбом не найден")
     public ResponseEntity<?> getAlbum(@Valid @PathVariable @NotNull @Parameter(example = "1", required = true) @Min(0) Long id) {
-        AlbumDTO album = serviceAlbum.getAlbum(id);
-        if (album == null) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(album);
+        List<TracksDTO> tracks = serviceTracks.findAllTrackByAlbumId(id);
+        return serviceAlbum.getAlbum(id,tracks);
     }
 }

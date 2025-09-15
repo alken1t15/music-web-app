@@ -17,7 +17,7 @@ public class AlbumDTO {
     private String description;
     private String coverUrl;
     private LocalDate releaseDate;
-    private List<Tracks> tracks;
+    private List<TracksDTO> tracks;
 
     public AlbumDTO(Long id,String title, String description, String coverUrl, LocalDate releaseDate) {
         this.id = id;
