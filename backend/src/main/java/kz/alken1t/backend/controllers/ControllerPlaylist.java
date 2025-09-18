@@ -47,7 +47,7 @@ public class ControllerPlaylist {
         return serviceplaylist.getPlayListById(id);
     }
 
-    @PostMapping(name = "/create", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(path= "/create", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @SecurityRequirement(name = "JWT")
     @Operation(summary = "Создание плейлиста", description = "Создание плейлиста")
     @ApiResponse(responseCode = "403", description = "Отказано в доступе")
@@ -63,7 +63,7 @@ public class ControllerPlaylist {
         return serviceplaylist.createPlayList(dto, user, upload.getSecond());
     }
 
-    @PutMapping("/edit")
+    @PutMapping(path = "/edit",consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @SecurityRequirement(name = "JWT")
     @Operation(summary = "Редактирование плейлиста", description = "Редактирование плейлиста")
     @ApiResponse(responseCode = "403", description = "Отказано в доступе")
