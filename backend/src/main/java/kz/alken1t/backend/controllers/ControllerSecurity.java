@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping
-@Tag(name = "Контролер токена", description = "Авторизация или регистрация пользователя")
+@Tag(name = "Контролер авторизация или регистрация пользователя", description = "Авторизация или регистрация пользователя")
 public class ControllerSecurity {
     @Resource
     private ServiceAuth serviceAuth;
@@ -31,18 +31,17 @@ public class ControllerSecurity {
 
     @PostMapping("/register")
     @Operation(summary = "Регистрация пользователя", description = "Позволяет зарегистрировать пользователя")
-    @ApiResponse(responseCode = "400", description = "Были отправлены неверные данные")
+    @ApiResponse(responseCode = "403", description = "Были отправлены неверные данные")
+    @ApiResponse(responseCode = "409", description = "Email или username уже заняты")
+    @ApiResponse(responseCode = "200", description = "Пользователь зарегистрирован")
     public ResponseEntity<String> registerUser(@Valid @RequestBody UserRegisterDTO user) {
-        Boolean temp = serviceAuth.register(user);
-        if (temp == false) {
-            return ResponseEntity.status(400).body("Email или username заняты");
-        }
-        return ResponseEntity.ok("Пользователь зарегистрирован");
+        return serviceAuth.register(user);
     }
 
     @PostMapping("/authenticate")
     @Operation(summary = "Авторизация пользователя", description = "Позволяет получить токен")
     @ApiResponse(responseCode = "403", description = "Были отправлены неверные данные")
+    @ApiResponse(responseCode = "200", description = "Пользователь был авторизован")
     public ResponseEntity<String> createJwtToken(@Valid @RequestBody UserAuthDTO user) {
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(user.getEmail(), user.getPassword())

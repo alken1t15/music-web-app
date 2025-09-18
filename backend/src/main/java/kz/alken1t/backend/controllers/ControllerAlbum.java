@@ -36,6 +36,7 @@ public class ControllerAlbum {
     @Operation(summary = "Получение альбома", description = "Вся музыка из альбома")
     @ApiResponse(responseCode = "403", description = "Отказано в доступе")
     @ApiResponse(responseCode = "404", description = "Альбом не найден")
+    @ApiResponse(responseCode = "200", description = "Альбом найден")
     public ResponseEntity<?> getAlbum(@Valid @PathVariable @NotNull @Parameter(example = "1", required = true) @Min(0) Long id) {
         List<TracksDTO> tracks = serviceTracks.findAllTrackByAlbumId(id);
         return serviceAlbum.getAlbum(id,tracks);

@@ -1,5 +1,6 @@
 package kz.alken1t.backend.dto;
 
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -7,6 +8,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.springframework.web.multipart.MultipartFile;
 
 @Getter
 @Setter
@@ -20,7 +22,7 @@ public class PlaylistCreateDTO {
     @Schema(description = "Плейлист публичный или нет",example = "true")
     @NotNull
     private Boolean isPublic;
-    @Schema(description = "название файла для альбома",example = "favorite.png")
-    @NotBlank
-    private String coverUrl;
+    @NotNull
+    @Schema(type = "string", format = "binary", description = "Фотография для альбома")
+    private MultipartFile image;
 }

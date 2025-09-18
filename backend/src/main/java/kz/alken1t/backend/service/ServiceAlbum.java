@@ -9,6 +9,7 @@ import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -33,5 +34,15 @@ public class ServiceAlbum {
 
     public Albums findById(Long id) {
         return repositoryAlbum.findById(id).orElse(null);
+    }
+
+    public List<AlbumDTO> findAllAlbumByArtistId(Long id) {
+        List<Albums> albums = repositoryAlbum.findAllByArtistId(id);
+        List<AlbumDTO> albumDTOs = new ArrayList<>();
+        if (albums.isEmpty()) return null;
+        for (Albums album : albums) {
+            albumDTOs.add(new AlbumDTO(album.getId(), album.getTitle(), album.getDescription(), album.getCoverUrl(), album.getReleaseDate()));
+        }
+        return albumDTOs;
     }
 }

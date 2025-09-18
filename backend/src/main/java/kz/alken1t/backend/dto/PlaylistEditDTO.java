@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.springframework.web.multipart.MultipartFile;
 
 @Getter
 @Setter
@@ -20,10 +21,9 @@ public class PlaylistEditDTO {
     @Schema(description = "Название плейлиста", example = "Рэп")
     @NotBlank
     private String title;
-    @Schema(description = "Плейлист публичный или нет",example = "true")
+    @Schema(description = "Плейлист публичный или нет", example = "true")
     @NotNull
     private Boolean isPublic;
-    @Schema(description = "название файла для альбома",example = "favorite.png")
-    @NotBlank
-    private String coverUrl;
+    @Schema(type = "string", format = "binary", description = "Фотография для альбома", required = false)
+    private MultipartFile image;
 }
