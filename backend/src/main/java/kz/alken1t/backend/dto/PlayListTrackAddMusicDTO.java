@@ -11,7 +11,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-@Schema(description = "Добавление песни в плейлист")
+@Schema(description = "Добавление пользовательской песни в плейлист")
 @NoArgsConstructor
 @AllArgsConstructor
 public class PlayListTrackAddMusicDTO {

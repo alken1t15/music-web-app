@@ -16,8 +16,6 @@ import kz.alken1t.backend.service.ServiceSavedPlaylists;
 import kz.alken1t.backend.service.ServiceUser;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -39,7 +37,8 @@ public class ControllerUser {
     @SecurityRequirement(name = "JWT")
     @ApiResponse(responseCode = "404", description = "Пользователь не найден")
     @ApiResponse(responseCode = "403", description = "Отказано в доступе")
-    public ResponseEntity<?> profile(@PathVariable @NotNull @Min(0) @Parameter(description = "айди пользователя", required = true, example = "1") Long id) {
+    @ApiResponse(responseCode = "200", description = "Пользователь найден")
+    public ResponseEntity<?> profile(@PathVariable @NotNull @Min(0) @Parameter(description = "Id пользователя", required = true, example = "1") Long id) {
         List<PlaylistDTO> playlistDTOS = serviceSavedPlaylists.findByPlaylist(serviceUser.getUserFromAuthentication());
         List<AlbumDTO> albumDTOS = serviceSavedPlaylists.findByAlbum(serviceUser.getUserFromAuthentication());
         List<PlaylistDTO> playlistCustom = servicePlaylist.findByAllPlaylistUser(serviceUser.getUserFromAuthentication());
@@ -55,6 +54,7 @@ public class ControllerUser {
     @SecurityRequirement(name = "JWT")
     @ApiResponse(responseCode = "404", description = "Пользователь не найден")
     @ApiResponse(responseCode = "403", description = "Отказано в доступе")
+    @ApiResponse(responseCode = "200", description = "Пользователь найден")
     public ResponseEntity<?> profile() {
         List<PlaylistDTO> playlistDTOS = serviceSavedPlaylists.findByPlaylist(serviceUser.getUserFromAuthentication());
         List<AlbumDTO> albumDTOS = serviceSavedPlaylists.findByAlbum(serviceUser.getUserFromAuthentication());

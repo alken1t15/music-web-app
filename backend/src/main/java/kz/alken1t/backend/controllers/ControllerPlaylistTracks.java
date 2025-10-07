@@ -6,11 +6,16 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
-import kz.alken1t.backend.dto.PlayListMusicFindDTO;
 import kz.alken1t.backend.dto.PlayListTrackAddMusicDTO;
 import kz.alken1t.backend.dto.PlaylistTracksAddDT0;
+import kz.alken1t.backend.entity.User;
+import kz.alken1t.backend.service.ServiceFile;
 import kz.alken1t.backend.service.ServicePlaylistTracks;
+import kz.alken1t.backend.service.ServiceUser;
 import lombok.AllArgsConstructor;
+import org.apache.commons.math3.util.Pair;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -19,30 +24,46 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/playlist/tracks")
 @AllArgsConstructor
 @Validated
-@Tag(name = "Контроллер плейлист треков", description = "Работа с музыкой в плейлисте")
+@Tag(name = "Контроллер для работы с внутренностями плейлиста", description = "Контроллер который отвечает за работу с внутренними деталями плейлистов")
 public class ControllerPlaylistTracks {
     @Resource
     private ServicePlaylistTracks servicePlaylistTracks;
+    @Resource
+    private ServiceFile serviceFile;
+    @Resource
+    private ServiceUser serviceUser;
 
-    @PostMapping("/custom/add")
+    @PostMapping(path = "/custom/add", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @SecurityRequirement(name = "JWT")
-    @Operation(summary = "Добавление музыки в плейлист",description = "Добавление своей музыки в плейлист")
-    @ApiResponse(responseCode = "403",description = "Отказано в доступе")
-    public ResponseEntity<?> addCustomTrackPlaylist(@Valid @RequestBody PlaylistTracksAddDT0 dto) {
-        Boolean isAdd = servicePlaylistTracks.addNewTrack(dto);
-        if (!isAdd) {
-            return ResponseEntity.status(400).body("Не удалось добавить песню");
+    @Operation(summary = "Добавление своей музыки с устройства в плейлист", description = "Добавление своей музыки с устройства в плейлист")
+    @ApiResponse(responseCode = "403", description = "Отказано в доступе")
+    @ApiResponse(responseCode = "409", description = "Не удалось сохранить фотографию или музыку")
+    @ApiResponse(responseCode = "404", description = "Не найден плейлист в который нужно было добавить музыку")
+    @ApiResponse(responseCode = "200", description = "Песня добавилась в плейлист")
+    public ResponseEntity<?> addCustomTrackPlaylist(@Valid @ModelAttribute PlaylistTracksAddDT0 dto) {
+        Pair<Boolean, String> audio = serviceFile.uploadFile(dto.getAudio());
+        if (!audio.getFirst()) {
+            return new ResponseEntity<>(HttpStatus.CONFLICT);
         }
-        return ResponseEntity.ok("Песня добавилась");
+        Pair<Boolean, String> image = serviceFile.uploadFile(dto.getImage());
+        if (!image.getFirst()) {
+            return new ResponseEntity<>(HttpStatus.CONFLICT);
+        }
+        User user = serviceUser.getUserFromAuthentication();
+        return servicePlaylistTracks.addNewTrack(dto, audio.getSecond(), image.getSecond(), user);
     }
 
 
     @PostMapping("/add")
     @SecurityRequirement(name = "JWT")
-    @Operation(summary = "Поиск добавление песни в плейлист", description = "Добавление песни в плейлист")
+    @Operation(summary = "Добавление пользовательской песни в плейлист", description = "Добавление пользовательской песни в плейлист")
     @ApiResponse(responseCode = "403", description = "Отказано в доступе")
+    @ApiResponse(responseCode = "404", description = "Не найден плейлист или песня")
+    @ApiResponse(responseCode = "400", description = "Не удалось добавить песню в плейлист")
+    @ApiResponse(responseCode = "200", description = "Песня добавилась в плейлист")
     public ResponseEntity<?> findMusicInPlaylist(@Valid @RequestBody PlayListTrackAddMusicDTO dto) {
-        return servicePlaylistTracks.addNewTrackInPlayList(dto);
+        User user = serviceUser.getUserFromAuthentication();
+        return servicePlaylistTracks.addNewTrackInPlayList(dto, user);
     }
 
 }

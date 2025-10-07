@@ -11,12 +11,8 @@ import kz.alken1t.backend.entity.Tracks;
 import kz.alken1t.backend.entity.User;
 import kz.alken1t.backend.repository.RepositoryPlaylist;
 import kz.alken1t.backend.repository.RepositoryPlaylistTracks;
-import kz.alken1t.backend.repository.RepositoryTracks;
-import kz.alken1t.backend.repository.RepositoryUser;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -26,73 +22,85 @@ import java.util.List;
 @Service
 public class ServicePlaylist {
     @Resource
-    private ServiceUser serviceUser;
-    @Resource
     private RepositoryPlaylist repositoryplaylist;
 
     @Resource
     private RepositoryPlaylistTracks repositoryplaylisttracks;
 
-    public PlaylistDTO findById(@Valid @NotNull @Min(0) Long id) {
-        Playlists playlist = repositoryplaylist.findById(id).orElse(null);
+    public Playlists findById(long id) {
+        return repositoryplaylist.findById(id).orElse(null);
+    }
+
+    public Playlists findByIdAndUserId(long id,User user) {
+        return repositoryplaylist.findByUserIdAndId(user.getId(),id).orElse(null);
+    }
+
+    public ResponseEntity<?> getPlayListById(@Valid @NotNull @Min(0) Long id) {
+        Playlists playlist = findById(id);
         if (playlist == null) {
-            return null;
+            return ResponseEntity.notFound().build();
         }
         PlaylistDTO playlistDTO = new PlaylistDTO(playlist.getId(), playlist.getTitle(), playlist.getCoverUrl(), playlist.getCreatedAt());
         List<PlaylistTracksDTO> playlistTracks = new ArrayList<>();
+        if (playlist.getPlaylistTracks().isEmpty()) {
+            playlistDTO.setInfoTracks(new ArrayList<>());
+            return ResponseEntity.ok(playlistDTO);
+        }
         for (PlaylistTracks playlistTrack : playlist.getPlaylistTracks()) {
             PlaylistTracksDTO playlistTracksDTO = new PlaylistTracksDTO(playlistTrack.getAddedAt(), playlistTrack.getTrackOrder());
             playlistTracksDTO.setTrack(new TracksDTO(playlistTrack.getTrack().getId(), playlistTrack.getTrack().getTitle(), playlistTrack.getTrack().getDurationSec(), playlistTrack.getTrack().getAudioUrl(), playlistTrack.getTrack().getCoverUrl()));
             playlistTracks.add(playlistTracksDTO);
         }
         playlistDTO.setInfoTracks(playlistTracks);
-        return playlistDTO;
+        return ResponseEntity.ok(playlistDTO);
     }
 
-    public Boolean createPlayList(@Valid PlaylistCreateDTO dto) {
-        User user = serviceUser.getUserFromAuthentication();
+    public ResponseEntity<?> createPlayList(@Valid PlaylistCreateDTO dto, User user, String second) {
         Playlists playlist = repositoryplaylist.findByUserIdAndTitle(user.getId(), dto.getTitle());
         if (playlist == null) {
-            playlist = new Playlists(dto.getTitle(), dto.getIsPublic(), dto.getCoverUrl(), LocalDate.now(), user);
+            playlist = new Playlists(dto.getTitle(), dto.getIsPublic(), second, LocalDate.now(), user);
             repositoryplaylist.save(playlist);
-            return true;
+            return ResponseEntity.ok("Плейлист создан");
+        } else {
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }
-        return false;
     }
 
-    public Boolean editPlayList(@Valid PlaylistEditDTO dto) {
-        User user = serviceUser.getUserFromAuthentication();
+    public ResponseEntity<?> editPlayList(@Valid PlaylistEditDTO dto, User user, String image) {
         Playlists playlist = repositoryplaylist.findByUserIdAndId(user.getId(), dto.getId()).orElse(null);
         if (playlist != null) {
             playlist.setTitle(dto.getTitle());
             playlist.setIsPublic(dto.getIsPublic());
-            playlist.setCoverUrl(dto.getCoverUrl());
+            if (image != null) {
+                playlist.setCoverUrl(image);
+            }
             playlist.setCreatedAt(LocalDate.now());
             Playlists playlistCheck = repositoryplaylist.findByUserIdAndTitle(user.getId(), dto.getTitle());
             if (playlistCheck != null) {
-                return false;
+                return ResponseEntity.status(HttpStatus.CONFLICT).build();
             }
             repositoryplaylist.save(playlist);
-            return true;
+            return ResponseEntity.ok("Плейлист изменен успешно");
         }
-        return false;
+        return ResponseEntity.notFound().build();
     }
 
-    public Boolean deletePlayList(@Valid @Min(0) @NotNull Long id) {
-        User user = serviceUser.getUserFromAuthentication();
-        Playlists playlist = repositoryplaylist.findByUserIdAndId(user.getId(), id).orElse(null);
+    public ResponseEntity<?> deletePlayList(Playlists playlist) {
         if (playlist != null) {
             repositoryplaylist.delete(playlist);
-            return true;
+            return ResponseEntity.ok("Плейлист был удален");
         }
-        return false;
+        return ResponseEntity.notFound().build();
     }
 
-    public ResponseEntity<?> findMusicInPlayList(@Valid PlayListMusicFindDTO dto) {
-        User user = serviceUser.getUserFromAuthentication();
-        Boolean isPublic = repositoryplaylisttracks.findByPlaylistIsPublic(dto.getId());
+    public ResponseEntity<?> findMusicInPlayList(@Valid PlayListMusicFindDTO dto, User user) {
+        Playlists playlists = findById(dto.getId());
+        Boolean isPublic = playlists.getIsPublic();
+        if (!isPublic && !playlists.getUser().getId().equals(user.getId())) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+        }
         List<PlaylistTracks> tracks;
-        if (!isPublic) {
+        if (isPublic) {
             tracks = repositoryplaylisttracks.findByPlaylistIdAndTrackTittleIfNotPublic(dto.getId(), user.getId(), dto.getTitle());
         } else {
             tracks = repositoryplaylisttracks.findByPlaylistIdAndTrackTittle(dto.getId(), dto.getTitle());
@@ -102,8 +110,11 @@ public class ServicePlaylist {
         }
         List<TracksDTO> tracksDTO = new ArrayList<>();
         for (PlaylistTracks playlistTracks : tracks) {
+            if (playlistTracks.getTrack()==null){
+                continue;
+            }
             Tracks track = playlistTracks.getTrack();
-            tracksDTO.add(new TracksDTO(track.getId(),track.getTitle(), track.getDurationSec(), track.getAudioUrl(), track.getCoverUrl()));
+            tracksDTO.add(new TracksDTO(track.getId(), track.getTitle(), track.getDurationSec(), track.getAudioUrl(), track.getCoverUrl()));
         }
         return new ResponseEntity<>(tracksDTO, HttpStatus.OK);
     }

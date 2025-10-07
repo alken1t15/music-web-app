@@ -2,6 +2,8 @@ package kz.alken1t.backend.controllers;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -10,16 +12,12 @@ import jakarta.validation.constraints.NotBlank;
 import kz.alken1t.backend.service.ServiceFile;
 import lombok.AllArgsConstructor;
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.UrlResource;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 
 @RestController
@@ -35,31 +33,24 @@ public class ControllerFile {
     @SecurityRequirement(name = "JWT")
     @ApiResponse(responseCode = "403", description = "Отказано в доступе")
     @ApiResponse(responseCode = "404", description = "Файл не найден")
+    @ApiResponse(responseCode = "200", description = "Файл найден")
     public ResponseEntity<Resource> getImage(@Valid @PathVariable @NotBlank @Parameter(description = "Название файла с расширением", required = true, example = "favorite.png") String filename) throws IOException {
-
-        Path path = serviceFile.getFile(filename);
-        if (path == null) {
-            return ResponseEntity.notFound().build();
-        }
-        if (!Files.exists(path)) {
-            return ResponseEntity.notFound().build();
-        }
-
-        Resource resource = new UrlResource(path.toUri());
-
-        return ResponseEntity.ok()
-                .contentType(Files.probeContentType(path) != null ?
-                        MediaType.parseMediaType(Files.probeContentType(path)) :
-                        MediaType.APPLICATION_OCTET_STREAM)
-                .body(resource);
+        return serviceFile.getFile(filename);
     }
 
     @Operation(summary = "Добавление файла", description = "Добавление музыки или картинки")
     @SecurityRequirement(name = "JWT")
     @ApiResponse(responseCode = "403", description = "Отказано в доступе")
-    @ApiResponse(responseCode = "404", description = "Файл не найден")
+    @ApiResponse(responseCode = "400", description = "Нет файлов для обработки")
+    @ApiResponse(responseCode = "200", description = "Файл добавлен")
     @PostMapping("/upload")
-    public ResponseEntity<String> uploadFile(@RequestParam("files") List<MultipartFile> files) {
+    public ResponseEntity<String> uploadFile(@Parameter(
+            description = "Список файлов для загрузки",
+            required = true,
+            array = @ArraySchema(
+                    schema = @Schema(type = "string", format = "binary")
+            )
+    ) @RequestParam("files") List<MultipartFile> files) {
         return serviceFile.uploadFile(files);
     }
 }

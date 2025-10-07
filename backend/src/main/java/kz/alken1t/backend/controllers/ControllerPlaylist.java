@@ -12,9 +12,14 @@ import kz.alken1t.backend.dto.PlayListMusicFindDTO;
 import kz.alken1t.backend.dto.PlaylistCreateDTO;
 import kz.alken1t.backend.dto.PlaylistDTO;
 import kz.alken1t.backend.dto.PlaylistEditDTO;
+import kz.alken1t.backend.entity.Playlists;
+import kz.alken1t.backend.entity.User;
+import kz.alken1t.backend.service.ServiceFile;
 import kz.alken1t.backend.service.ServicePlaylist;
 import kz.alken1t.backend.service.ServiceUser;
 import lombok.AllArgsConstructor;
+import org.apache.commons.math3.util.Pair;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -27,62 +32,88 @@ import org.springframework.web.bind.annotation.*;
 public class ControllerPlaylist {
     @Resource
     private ServicePlaylist serviceplaylist;
+    @Resource
+    private ServiceUser serviceuser;
+    @Resource
+    private ServiceFile servicefile;
 
     @GetMapping("/{id}")
     @SecurityRequirement(name = "JWT")
     @Operation(summary = "Получение плейлиста", description = "Получение всех песен из плейлиста")
     @ApiResponse(responseCode = "403", description = "Отказано в доступе")
     @ApiResponse(responseCode = "404", description = "Плейлист не найден")
+    @ApiResponse(responseCode = "200", description = "Плейлист найден")
     public ResponseEntity<?> getPlaylist(@Valid @PathVariable @NotNull @Min(0) Long id) {
-        PlaylistDTO dto = serviceplaylist.findById(id);
-        if (dto == null) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(dto);
+        return serviceplaylist.getPlayListById(id);
     }
 
-    @PostMapping("/create")
+    @PostMapping(path= "/create", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @SecurityRequirement(name = "JWT")
     @Operation(summary = "Создание плейлиста", description = "Создание плейлиста")
     @ApiResponse(responseCode = "403", description = "Отказано в доступе")
-    public ResponseEntity<?> createPlaylist(@RequestBody @Valid PlaylistCreateDTO dto) {
-        Boolean isCreate = serviceplaylist.createPlayList(dto);
-        if (!isCreate) {
-            return ResponseEntity.status(400).body("Такой плейлист уже есть");
+    @ApiResponse(responseCode = "409", description = "Плейлист с таким названием уже есть")
+    @ApiResponse(responseCode = "400", description = "Не удалось загрузить фотографию")
+    @ApiResponse(responseCode = "200", description = "Плейлист создан")
+    public ResponseEntity<?> createPlaylist(@ModelAttribute @Valid PlaylistCreateDTO dto) {
+        User user = serviceuser.getUserFromAuthentication();
+        Pair<Boolean, String> upload = servicefile.uploadFile(dto.getImage());
+        if (!upload.getFirst()) {
+            return ResponseEntity.badRequest().build();
         }
-        return ResponseEntity.ok("Плейлист создан");
+        return serviceplaylist.createPlayList(dto, user, upload.getSecond());
     }
 
-    @PutMapping("/edit")
+    @PutMapping(path = "/edit",consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @SecurityRequirement(name = "JWT")
     @Operation(summary = "Редактирование плейлиста", description = "Редактирование плейлиста")
     @ApiResponse(responseCode = "403", description = "Отказано в доступе")
-    public ResponseEntity<?> editPlaylist(@RequestBody @Valid PlaylistEditDTO dto) {
-        Boolean isEdit = serviceplaylist.editPlayList(dto);
-        if (!isEdit) {
-            return ResponseEntity.status(400).body("Не удалось изменить плейлист");
+    @ApiResponse(responseCode = "404", description = "Не найден плейлист для редактирования")
+    @ApiResponse(responseCode = "409", description = "Такое название у плейлиста уже есть")
+    @ApiResponse(responseCode = "200", description = "Плейлист успешно изменен")
+    public ResponseEntity<?> editPlaylist(@ModelAttribute @Valid PlaylistEditDTO dto) {
+        User user = serviceuser.getUserFromAuthentication();
+        if (dto.getImage() != null) {
+            Pair<Boolean, String> upload = servicefile.uploadFile(dto.getImage());
+            if (!upload.getFirst()) {
+                return ResponseEntity.badRequest().build();
+            }
+            return serviceplaylist.editPlayList(dto, user, upload.getSecond());
+        } else {
+            return serviceplaylist.editPlayList(dto, user, null);
         }
-        return ResponseEntity.ok("Плейлист изменен успешно");
     }
 
     @DeleteMapping("/delete/{id}")
     @SecurityRequirement(name = "JWT")
     @Operation(summary = "Удаление плейлиста", description = "Удаление плейлиста")
     @ApiResponse(responseCode = "403", description = "Отказано в доступе")
+    @ApiResponse(responseCode = "404", description = "Нету плейлиста для удаления")
+    @ApiResponse(responseCode = "400", description = "Не удалось удалить фотографию")
+    @ApiResponse(responseCode = "404", description = "Плейлист удален успешно")
     public ResponseEntity<?> deletePlaylist(@PathVariable @Valid @Min(0) @NotNull Long id) {
-        Boolean isEdit = serviceplaylist.deletePlayList(id);
-        if (!isEdit) {
-            return ResponseEntity.status(400).body("Не удалось удалить плейлист");
+        User user = serviceuser.getUserFromAuthentication();
+        Playlists playlists = serviceplaylist.findByIdAndUserId(id, user);
+        if (playlists != null) {
+            Boolean isDelete = servicefile.deleteFile(playlists.getCoverUrl());
+            if (!isDelete) {
+                return ResponseEntity.badRequest().build();
+            }
+        } else {
+            return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok("Плейлист удален успешно");
+        return serviceplaylist.deletePlayList(playlists);
     }
 
     @PostMapping("/find")
     @SecurityRequirement(name = "JWT")
-    @Operation(summary = "Поиск песни в плейлисте", description = "Поиск песни в плейлисте")
+    @Operation(summary = "Поиск песни в плейлисте по названию", description = "Поиск песни в выбранном плейлисте по названию песни")
     @ApiResponse(responseCode = "403", description = "Отказано в доступе")
+    @ApiResponse(responseCode = "409", description = "Попытка получение песни в закрытом плейлисте, который принадлежит чужому пользователю")
+    @ApiResponse(responseCode = "404", description = "Песня не найдена")
+    @ApiResponse(responseCode = "200", description = "Песня была найдена")
     public ResponseEntity<?> findMusicInPlaylist(@Valid @RequestBody PlayListMusicFindDTO dto) {
-        return serviceplaylist.findMusicInPlayList(dto);
+        User user = serviceuser.getUserFromAuthentication();
+        return serviceplaylist.findMusicInPlayList(dto, user);
     }
 
 }

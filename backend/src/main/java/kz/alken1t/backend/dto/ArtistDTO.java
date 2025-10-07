@@ -16,7 +16,7 @@ public class ArtistDTO {
     private String bio;
     private String imageUrl;
     private LocalDate createdAt;
-    private List<Albums> albums;
+    private List<AlbumDTO> albums;
 
     public ArtistDTO(String username, String bio, String imageUrl, LocalDate createdAt) {
         this.username = username;
