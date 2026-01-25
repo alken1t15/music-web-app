@@ -1,80 +1,105 @@
 <script setup lang="ts">
-import type { RangeInputProps } from "../types/types";
-const props = defineProps<RangeInputProps>();
+import { usePlayerStore } from '../stores/PlayerStore';
 
-const emit = defineEmits<{
-  (e: "update:modelValue", value: number): void;
-}>();
+const playerStore = usePlayerStore();
 
-const handleInput = (event: Event) => {
-  const target = event.target as HTMLInputElement;
+const onSeek = (e: Event) => {
+  const target = e.target as HTMLInputElement;
+  const time = parseFloat(target.value);
 
-  emit("update:modelValue", Number(target.value));
-
-  props.onInput?.(event); // вызов функции из пропса, если есть
+  playerStore.audio.currentTime = time;
 };
+
+const toggleSeek = (isSeeking: boolean) => {
+  playerStore.isSeeking = isSeeking;
+
+  if (!playerStore.audio) return;
+
+  if (isSeeking) {
+    playerStore.wasPlayingBefore = playerStore.isPlaying;
+    playerStore.pause();
+    playerStore.audio.muted = true;
+  } else {
+    playerStore.audio.muted = false;
+
+    if (playerStore.wasPlayingBefore) {
+      playerStore.play();
+    } else {
+      playerStore.pause();
+    }
+  }
+};
+
 </script>
 
 <template>
-  <label for="" class="slider">
+  <label class="slider w-full">
     <input
       type="range"
       class="level"
       min="0"
-      :step="props.step"
-      :max="props.max"
-      :value="props.modelValue"
-      @input="handleInput"
-      
+      step="1"
+      :max="playerStore.duration"
+      :value="playerStore.currentTime"
+      @input="onSeek"
+      @mousedown="() => toggleSeek(true)"
+      @mouseup="() => toggleSeek(false)"
+      :style="{
+        '--progress': `${
+          (playerStore.currentTime / playerStore.duration) * 100
+        }%`,
+      }"
     />
   </label>
 </template>
 
-<style lang="scss">
-label {
-  width: 100%;
-}
-
-.slider {
-  /* slider */
-  --slider-width: 100%;
-  --slider-height: 6px;
-  --slider-bg: rgb(82, 82, 82);
-  --slider-border-radius: 999px;
-  /* level */
-  --level-color: #fff;
-  --level-transition-duration: 0.1s;
-
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-}
-
-.slider .level {
-  -webkit-appearance: none;
-  -moz-appearance: none;
+<style scoped lang="scss">
+.level {
   appearance: none;
-  width: var(--slider-width);
-  height: var(--slider-height);
-  background: var(--slider-bg);
-  overflow: hidden;
-  border-radius: var(--slider-border-radius);
-
-  cursor: inherit;
-
-  transition: height 250ms ease-out;
+  width: 100%;
+  height: 6px;
+  border-radius: 10px;
+  background: linear-gradient(
+    to right,
+    #fff var(--progress),
+    /* от начала */ #ababab var(--progress) /* дальше (не проиграно)*/
+  );
+  cursor: pointer;
+  transition: background 0.2s ease;
 }
 
-.slider .level::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 0;
-  height: 0;
-  -webkit-box-shadow: -200px 0 0 200px var(--level-color);
-  box-shadow: -200px 0 0 200px var(--level-color);
+/* thumb — кружочек */
+.level::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid #000;
+  cursor: pointer;
+  margin-top: 0px; /* выравнивание по центру трека */
+  transition: transform 0.15s ease;
 }
 
-.slider:hover .level {
-  height: calc(var(--slider-height) * 2);
-  transition: all 0.3 ease;
+.level::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+}
+
+.level::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--dark-theme-color-gray);
+  cursor: pointer;
+}
+
+/* при фокусе клавишами */
+.level:focus-visible {
+  outline: none;
+}
+
+.level:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px rgba(197, 111, 255, 0.3);
 }
 </style>

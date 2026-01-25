@@ -1,29 +1,37 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onBeforeUnmount } from "vue";
 import TitleBaseLayout from "../layouts/TitleBaseLayout.vue";
+import { useUploadFileStore } from "../stores/UploadFileStore";
 
 const isDragging = ref(false);
-const file = ref(null);
-const fileUrl = ref(null);
+const file = ref<File | null>(null);
+const fileUrl = ref<string | null>(null);
 const fileInput = ref(null);
 
-const createUrl = (f) => {
+const uploadFileStore = useUploadFileStore();
+
+const createUrl = (f: Blob) => {
   if (fileUrl.value) {
     URL.revokeObjectURL(fileUrl.value);
   }
   fileUrl.value = URL.createObjectURL(f);
 };
 
-const onChange = (e) => {
-  const newFile = e.target.files[0];
+const onChange = (e: Event) => {
+  e.preventDefault();
+
+  const target = e.target as HTMLInputElement;
+
+  if (target.files === null) return null;
+
+  const newFile = target.files[0];
   if (newFile) {
     file.value = newFile;
     createUrl(newFile);
   }
 };
 
-
-const dragover = (e) => {
+const dragover = (e: Event) => {
   e.preventDefault();
   isDragging.value = true;
 };
@@ -32,7 +40,9 @@ const dragleave = () => {
   isDragging.value = false;
 };
 
-const drop = (e) => {
+const drop = (e: DragEvent) => {
+  if (e.dataTransfer === null) return;
+
   e.preventDefault();
   const droppedFile = e.dataTransfer.files[0];
   if (droppedFile) {
@@ -44,14 +54,17 @@ const drop = (e) => {
 };
 
 const removeFile = () => {
+  
   if (fileUrl.value) {
     URL.revokeObjectURL(fileUrl.value);
     fileUrl.value = null;
   }
-  file.value = null;
+
   if (fileInput.value) {
-    fileInput.value.value = ""; // сброс input
+    fileInput.value = null; // сброс input
   }
+
+  file.value = null;
 };
 
 // при уничтожении компонента очищаем память
@@ -61,10 +74,16 @@ onBeforeUnmount(() => {
   }
 });
 
+const handlefileUploading = () => {
+  if (!file.value) return;
+  uploadFileStore.fileUploading(file.value);
+  console.log(file.value);
+  removeFile();
+};
 </script>
 
 <template>
-  <TitleBaseLayout>Загрузка трека</TitleBaseLayout>
+  <TitleBaseLayout>Загрузка трека локально на ПК</TitleBaseLayout>
   <div
     class="dropzone-container"
     @dragover="dragover"
@@ -91,7 +110,6 @@ onBeforeUnmount(() => {
           <hr />
         </div>
 
-        <!-- <u>click here</u> to upload. -->
         <div class="dropzone-container-filebtn">Выбрать файл</div>
       </div>
     </label>
@@ -116,10 +134,11 @@ onBeforeUnmount(() => {
     </div>
   </div>
 
-
   <button
     v-if="file"
     class="bg-blue-600 rounded-sm text-white hover:bg-blue-700 p-2 mt-4 gap cursor-pointer"
+    type="submit"
+    @click="handlefileUploading"
   >
     <i class="fa-solid fa-upload fa-lg mr-2"></i>
     Загрузить трек
@@ -203,7 +222,7 @@ onBeforeUnmount(() => {
   border-radius: 0.25rem;
   gap: 10px;
 
-  & p{
+  & p {
     font-size: 20px;
   }
 }

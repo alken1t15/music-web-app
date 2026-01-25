@@ -14,6 +14,11 @@
   --dark-theme-color-fifth: #1a43bf;
   --dark-theme-color-gray: hsla(0, 0%, 100%, .7);
   --dark-theme-playlist-color: hsla(0, 0%, 100%, .08);
+
+  /* breakpoints */
+
+  --breakpoint-xs: 30rem;  /* 480px */
+  --breakpoint-xxs: 17rem; /* 320px */
 }
 
 body{

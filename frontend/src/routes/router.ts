@@ -4,12 +4,13 @@ import RegisterPage from "../pages/RegisterPage.vue";
 import LoginPage from "../pages/LoginPage.vue";
 import AuthPageRouterLayout from "../layouts/AuthPageRouterLayout.vue";
 import HomePage from "../pages/HomePage.vue";
-import CollectionLayout from "../layouts/CollectionLayout.vue";
+import CollectionPlaylists from "../components/CollectionPlaylists.vue";
 import UserProfile from "../components/UserProfile.vue";
 import PageNotFound from "../components/PageNotFound.vue";
 import PlaylistItem from "../components/PlaylistItem.vue";
-import { useAuthStore } from "../stores/AuthStore";
+import { useAuth } from "../composables/useAuth";
 import UploadTrack from "../components/UploadTrack.vue";
+import AllPlaylists from "../components/AllPlaylists.vue";
 
 const routes = [
   {
@@ -25,7 +26,14 @@ const routes = [
       },
       {
         path: "/collection",
-        component: CollectionLayout,
+        component: CollectionPlaylists,
+        meta: {
+          requiresAuth: true,
+        },
+      },
+      {
+        path: "/collection/playlists",
+        component: AllPlaylists,
         meta: {
           requiresAuth: true,
         },
@@ -74,9 +82,9 @@ const router = createRouter({
 });
 
 router.beforeEach(async (to, from, next) => {
-  const authStore = useAuthStore();
+  const { isAuthenticated } = useAuth();
 
-  if (to.meta.requiresAuth && !authStore.isAuthenticated) {
+  if (to.meta.requiresAuth && !isAuthenticated.value) {
     next({ name: "login" });
   } else next();
 });

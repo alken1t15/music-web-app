@@ -1,27 +1,27 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import type { Track } from "../types/interfaces";
+import { computed, onMounted, ref } from "vue";
+import { type Track } from "../types/interfaces";
 import { usePlayerStore } from "../stores/PlayerStore";
 import { useModalStore } from "../stores/ModalStore";
 
-
 import DropDownLayout from "../layouts/DropDownLayout.vue";
-
+import { useGetCoverImage } from "../composables/usegetImageCover";
+import { useLoading } from "../composables/useLoading";
 
 const player = usePlayerStore();
 const modalStore = useModalStore();
-
+const { coverImage, getCoverImage } = useGetCoverImage();
+const { startLoading, stopLoading } = useLoading();
 
 const props = defineProps<{
   item: Track;
-  index: number | null;
+  index: number;
 }>();
 
-const emit = defineEmits<{
-  (e: "selectTrack", index: number): void;
-}>();
+const { durationSec, title, coverUrl, id } = props.item;
 
 const isHoveredIndex = ref<number | null>(null);
+
 const isOpenDropDown = ref(false);
 const isSubDropDown = ref(false);
 
@@ -40,24 +40,45 @@ const handleOpenModal = () => {
   isSubDropDown.value = false;
 };
 
+const formattedTime = computed(() => {
+  const _minutes = Math.floor(durationSec / 60);
+  const _seconds = durationSec % 60;
 
+  return `${_minutes}:${_seconds.toString().padStart(2, "0")}`;
+});
 
+const handlePlayTrack = async () => {
+  if (player.currentTrackId === id) {
+    player.togglePlayingTrack();
+  }
+  try {
+    startLoading();
+    await player.playTrack(props.item);
+  } finally {
+    stopLoading();
+  }
+};
 
+const handleGetImageCover = () => {
+  getCoverImage(coverUrl);
+};
+
+onMounted(handleGetImageCover);
 </script>
 
 <template>
   <div
-    @mouseenter="isHoveredIndex = props.index"
+    @mouseenter="isHoveredIndex = index"
     @mouseleave="isHoveredIndex = null"
-    @click="props.index !== null && emit('selectTrack', props.index)"
-    class="flex justify-between items-center rounded-sm p-4 duration-300 easy-in cursor-pointer text-(--dark-theme-color-gray) hover:bg-(--dark-theme-color-secondary) hover:text-gray-200 playlist__item"
+    @click="handlePlayTrack"
+    class="flex justify-between items-center rounded-sm p-4 duration-300 easy-in cursor-pointer hover:bg-(--dark-theme-color-secondary) hover:text-gray-200 playlist__item min-w-0"
     :class="{
-      activeTrack: player.currentTrackIndex === props.index,
+      activeTrack: id === player.currentTrackId,
     }"
   >
-    <figure class="flex gap-x-4 items-center">
-      <div class="w-10 h-10 flex justify-center items-center">
-        <div v-if="player.currentTrackIndex === props.index">
+    <figure class="flex gap-x-4 items-center min-w-0 overflow-hidden">
+      <div class="w-10 h-10 flex justify-center items-center flex-shrink-0">
+        <div v-if="player.currentTrackId === id">
           <div class="loading-wave">
             <div
               v-if="player.isPlaying"
@@ -81,20 +102,21 @@ const handleOpenModal = () => {
       </div>
 
       <img
-        class="w-10 h-10 rounded object-cover"
-        :src="item.poster"
+        class="w-10 h-10 rounded object-cover flex-shrink-0"
+        :src="coverImage ? coverImage : '/favorite.jpg'"
         alt="cover"
       />
 
-      <figcaption class="text-sm">
-        <p class="font-medium">{{ item.title }}</p>
-        <p>{{ item.author }}</p>
+      <figcaption class="text-sm min-w-0 flex-1 overflow-hidden">
+        <p class="font-medium truncate">{{ title }}</p>
       </figcaption>
     </figure>
 
-    <div class="flex justify-between items-center gap-x-8 min-w-[75px]">
+    <div
+      class="flex justify-between items-center gap-x-8 min-w-[75px] ml-2 flex-shrink-0 max-md:hidden"
+    >
       <div>
-        <p>03:00</p>
+        <p>{{ formattedTime }}</p>
       </div>
 
       <div>
@@ -153,15 +175,6 @@ const handleOpenModal = () => {
                         <i class="fa-solid fa-plus mr-2"></i>
                         <span>Создать новый плейлист</span>
                       </li>
-                      <li class="px-4 py-2 hover:bg-gray-600 hover:rounded-lg">
-                        Плейлист 1
-                      </li>
-                      <li class="px-4 py-2 hover:bg-gray-600 hover:rounded-lg">
-                        Плейлист 2
-                      </li>
-                      <li class="px-4 py-2 hover:bg-gray-600 hover:rounded-lg">
-                        Плейлист 3
-                      </li>
                     </ul>
                   </template>
                 </DropDownLayout>
@@ -171,8 +184,13 @@ const handleOpenModal = () => {
         </div>
       </div>
     </div>
+
+    <div class="md:hidden ml-2">
+      <i class="fa-solid fa-ellipsis"></i>
+    </div>
   </div>
 </template>
+
 <style scoped>
 .activeTrack {
   background-color: var(--dark-theme-color-fifth);

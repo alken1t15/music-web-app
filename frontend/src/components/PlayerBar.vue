@@ -1,87 +1,94 @@
 <script setup lang="ts">
 import { usePlayerStore } from "../stores/PlayerStore";
+import { useGetCoverImage } from "../composables/usegetImageCover";
+import { onMounted, watch, computed } from "vue"; // Добавил computed
+
+import { formatTime } from "../utils/formatTime";
+import RangeInput from "./RangeInput.vue";
+import PlayerBarSkeleton from "./PlayerBarSkeleton.vue";
+
 const player = usePlayerStore();
+const { coverImage, getCoverImage } = useGetCoverImage();
 
-const formatTime = (seconds: number | null): string => {
-  if (seconds === null || isNaN(seconds)) return "00:00";
+// Добавляем computed для отслеживания загрузки текущего трека
+const isCurrentTrackLoading = computed(() => {
+  return player.currentTrack
+    ? player.isTrackLoading(player.currentTrack.id)
+    : false;
+});
 
-  const minutes = Math.floor(seconds / 60);
-  const secs = Math.floor(seconds % 60);
-
-  return `${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-};
-
-const onSeek = (e: Event) => {
-  const target = e.target as HTMLInputElement;
-  const time = parseFloat(target.value);
-
-  player.audio.currentTime = time;
-};
-
-const toggleSeek = (isSeeking: boolean) => {
-  player.isSeeking = isSeeking;
-
-  if (!player.audio) return;
-
-  if (isSeeking) {
-    player.wasPlayingBefore = player.isPlaying;
-    player.pause();
-    player.audio.muted = true;
-  } else {
-    player.audio.muted = false;
-
-    if (player.wasPlayingBefore) {
-      player.play();
-    } else {
-      player.pause();
-    }
+const handlegetCoverImage = () => {
+  if (player.currentTrack) {
+    getCoverImage(player.currentTrack.coverUrl);
   }
 };
+
+const openFullPlayer = () => {
+  player.toggleFullPlayerBar();
+};
+
+watch(
+  () => player.currentTrack,
+  () => {
+    handlegetCoverImage();
+  },
+  { deep: true }
+);
+
+onMounted(handlegetCoverImage);
 </script>
 
 <template>
   <transition name="fade-up" appear mode="out-in">
+    <!-- Скелетон при загрузке -->
+    <PlayerBarSkeleton v-if="player.currentTrack && isCurrentTrackLoading" />
+
+    <!-- Обычный плейер (когда не грузится) -->
     <section
-      v-if="player.currentTrack"
-      class="playerbar rounded-sm bg-(--dark-theme-color-third) text-white p-4"
+      v-else-if="player.currentTrack"
+      class="playerbar rounded-sm bg-(--dark-theme-color-third) text-white p-4 min-w-0"
       aria-label="Audio player bar"
+      @click.stop="openFullPlayer"
     >
       <div
-        class="flex flex-wrap justify-between items-center gap-4 mx-auto h-auto"
+        class="grid grid-cols-[1fr_3fr_1fr] max-md:flex max-md:flex-row max-md:gap-2"
       >
         <!-- Трек -->
-        <figure class="flex items-center gap-3 min-w-[200px]">
+        <figure class="flex items-center gap-3 min-w-0 max-md:flex-1">
           <img
-            class="w-12 h-12 rounded object-cover"
-            :src="player.currentTrack.poster"
-            :alt="`Cover image for ${player.currentTrack.title}`"
+            class="w-12 h-12 rounded object-cover flex-shrink-0"
+            :src="coverImage ? coverImage : '/favorite.jpg'"
+            :alt="`Cover image for ${player.currentTrack?.title}`"
           />
-          <figcaption class="text-sm">
-            <h4 class="font-medium text-base">{{ player.currentTrack.title }}</h4>
-            <p class="text-sm text-(--dark-theme-color-gray)">{{ player.currentTrack.author }}</p>
+          <figcaption class="text-sm min-w-0">
+            <h4 class="font-medium text-base truncate">
+              {{ player.currentTrack?.title }}
+            </h4>
           </figcaption>
         </figure>
 
         <!-- Управление -->
-        <div class="flex flex-col items-center flex-1 min-w-[250px] max-w-xl">
-          <div class="flex items-center justify-center gap-4 mb-2">
+        <div
+          class="flex flex-col self-center justify-self-center flex-1 md:min-w-[250px] max-w-xl max-md:flex-0 max-md:w-full"
+        >
+          <div class="flex items-center justify-center gap-4 mb-2 max-md:mb-0">
             <button class="cursor-pointer" aria-label="Like">
               <i
-                class="fa-solid fa-heart transition-colors duration-300 ease-in hover:text-red-400"
+                class="fa-solid fa-heart text-gray-400 transition-colors duration-300 ease-in hover:text-red-400"
               ></i>
             </button>
 
             <button
-              @click="player.prevTrack"
-              class="cursor-pointer"
+              @click.stop="() => player.prevTrack()"
+              class="cursor-pointer max-md:hidden"
               aria-label="Previous track"
             >
               <i class="fa-solid fa-backward"></i>
             </button>
 
             <button
-              @click="player.togglePlayPause()"
-              @keyup.space="player.togglePlayPause()"
+              @click.stop="player.togglePlayingTrack()"
+              @keyup.space="player.togglePlayingTrack()"
               class="w-8 h-8 rounded-full bg-white text-black flex items-center justify-center shadow cursor-pointer"
               :aria-label="player.isPlaying ? 'Pause' : 'Play'"
             >
@@ -93,16 +100,16 @@ const toggleSeek = (isSeeking: boolean) => {
             </button>
 
             <button
-              @click="player.nextTrack"
-              class="cursor-pointer"
+              @click.stop="() => player.nextTrack()"
+              class="cursor-pointer max-md:hidden"
               aria-label="Next track"
             >
               <i class="fa-solid fa-forward"></i>
             </button>
 
             <button
-              @click="player.toggleLooping"
-              class="cursor-pointer"
+              @click.stop="player.toggleLooping"
+              class="cursor-pointer max-md:hidden"
               aria-label="Toggle loop"
             >
               <i
@@ -117,26 +124,12 @@ const toggleSeek = (isSeeking: boolean) => {
           </div>
 
           <!-- Прогресс -->
-          <div class="flex items-center gap-3 px-2 w-[400px]">
+          <div class="flex items-center gap-3 px-2 w-[400px] max-md:hidden">
             <span class="text-xs w-[40px] text-right">{{
               formatTime(player.currentTime)
             }}</span>
 
-  
-            <label class="slider">
-              <input
-                type="range"
-                class="level"
-                min="0"
-                step="1"
-                :max="player.duration"
-                :value="player.currentTime"
-                @input="onSeek"
-                @mousedown="() => toggleSeek(true)"
-                @mouseup="() => toggleSeek(false)"
-              />
-            </label>
-
+            <RangeInput />
             <span class="text-xs w-[40px]">{{
               formatTime(player.duration)
             }}</span>
@@ -144,7 +137,7 @@ const toggleSeek = (isSeeking: boolean) => {
         </div>
 
         <!-- Громкость -->
-        <div class="flex items-center gap-2 min-w-[150px]">
+        <div class="flex items-center justify-end gap-2 max-md:hidden">
           <button
             class="cursor-pointer"
             @click="player.toggleMuted()"
@@ -159,8 +152,7 @@ const toggleSeek = (isSeeking: boolean) => {
             ></i>
           </button>
 
-        
-          <label class="slider">
+          <label class="slider max-w-[120px] w-full max-md:hidden">
             <input
               type="range"
               class="level"
@@ -177,12 +169,18 @@ const toggleSeek = (isSeeking: boolean) => {
       </div>
     </section>
 
+    <!-- Пустой плейер (когда нет трека) -->
     <section
       v-else
       class="playerbar flex items-center justify-center playerbar rounded-sm bg-(--dark-theme-color-third) text-white p-4 h-22"
       aria-label="Audio player bar"
     >
-      <h1 class="font-medium text-center">Выберите трек для прослушивания</h1>
+      <button
+        class="bg-white p-1 w-8 h-8 rounded-full text-gray-700 opacity-50"
+        title="Выберите трек для прослушивания"
+      >
+        <i :class="'fa-solid fa-play'"></i>
+      </button>
     </section>
   </transition>
 </template>
@@ -229,7 +227,11 @@ label {
   --level-transition-duration: 0.1s;
 
   cursor: pointer;
-  display: flex;
+  display: -webkit-inline-box;
+  display: -ms-inline-flexbox;
+  display: inline-flex;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
   align-items: center;
 }
 
@@ -242,10 +244,10 @@ label {
   background: var(--slider-bg);
   overflow: hidden;
   border-radius: var(--slider-border-radius);
-
+  -webkit-transition: height var(--level-transition-duration);
+  -o-transition: height var(--level-transition-duration);
+  transition: height var(--level-transition-duration);
   cursor: inherit;
-
-  transition: height 250ms ease-out;
 }
 
 .slider .level::-webkit-slider-thumb {
@@ -258,6 +260,6 @@ label {
 
 .slider:hover .level {
   height: calc(var(--slider-height) * 2);
-  transition: all 0.3 ease;
 }
+
 </style>

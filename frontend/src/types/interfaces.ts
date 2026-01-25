@@ -1,26 +1,57 @@
-export interface Playlists {
+
+export interface Playlist {
   coverUrl: string;
   createdAt: string;
   id: number;
   isPublic: boolean;
-  playlistTrack?: null;
+  playlistTrack: null;
   title: string;
-  user?: null;
+  user: null;
+  tracks: PlaylistItem[];
+}
+
+export interface PlaylistItem {
+  addedAt: string;
+  track: Track;
+  trackOrder: null;
 }
 
 export interface Track {
   id: number;
   title: string;
-  url: string;
-  poster: string;
-  author: string;
+  durationSec: number;
+  audioUrl: string;
+  coverUrl: string;
+}
+
+export interface EditingPLaylist {
+  id: number;
+  title: string;
+  isPublic: boolean;
+  coverUrl: string;
+}
+
+export interface AddTrackToPlaylist {
+  idPlaylist: number,
+  musicId: number,
+}
+
+export interface NewPlaylist {
+  title: string;
+  isPublic: boolean;
+  playlistCover: string;
+}
+
+export interface FindTrackInPlaylist {
+  id: number;
+  title: string
 }
 
 export interface User {
   id: number;
   name: string;
-  img?: string;
-  playlists: Playlists[];
+  img: string;
+  playlists: Playlist[];
 }
 
 export interface RegisterUser {
@@ -30,3 +61,11 @@ export interface RegisterUser {
   birthdate: string;
   country: string;
 }
+
+export interface MediaPoster {
+  id: number,
+  coverUrl: string
+}
+
+
+

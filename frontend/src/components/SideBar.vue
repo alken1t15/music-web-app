@@ -1,54 +1,63 @@
 <script setup lang="ts">
 import { RouterLink } from "vue-router";
 import DropDownLayout from "../layouts/DropDownLayout.vue";
+import MobileUserMenu from "./MobileUserMenu.vue";
 import { ref } from "vue";
 import { useUserStore } from "../stores/UserStore";
 
 const isOpenDropDown = ref(false);
 
 const userStore = useUserStore();
+
+const istoggleDropDown = () => {
+  isOpenDropDown.value = !isOpenDropDown.value;
+}
+const openFullUserMenu = () => {
+  userStore.toggleUserFullMenu();
+}
 </script>
 
 <template>
   <aside
-    class="w-24 py-4 bg-(--dark-theme-color-third) text-(--dark-theme-color-gray) sidebar"
+    class="w-24 py-4 bg-(--dark-theme-color-third) text-(--dark-theme-color-gray) sidebar max-md:w-full max-md:p-2"
   >
-    <div class="flex flex-col items-center justify-center h-full">
+    <div
+      class="flex flex-col items-center justify-center h-full max-md:flex-row max-md:gap-6"
+    >
       <!-- Лого и верхние ссылки -->
-      <div class="flex flex-col flex-1 gap-6">
-        <router-link to="/" class="cursor-pointer" title="Домашняя страница">
-          <img src="/logo-white.svg" alt="logo" class="w-8 h-8" />
-        </router-link>
+      <div class="flex flex-col flex-1 gap-6 max-md:flex-0 max-md:flex-row">
+        <RouterLink
+          to="/"
+          class="cursor-pointer transition-colors duration-300 ease-in text-gray-400 self-center flex justify-center items-center sm:w-10 sm:h-10 md:w-8 md:h-8"
+          exact-active-class="text-white"
+          title="Домашняя страница"
+        >
+          <i class="fa-solid fa-house-chimney-window fa-lg"></i>
+        </RouterLink>
 
-        <router-link
+        <RouterLink
           to="/collection"
-          class="cursor-pointer transition-colors duration-300 ease-in hover:text-(--bg-light-theme) self-center w-8 h-8 flex justify-center items-center"
-          active-class="text-(--bg-light-theme)"
+          class="cursor-pointer transition-colors duration-300 ease-in text-gray-400 self-center w-8 h-8 flex justify-center items-center sm:w-10 sm:h-10"
+          exact-active-class="text-white"
           title="Коллекция треков"
         >
           <i class="fa-solid fa-music fa-lg"></i>
-        </router-link>
-
-        <router-link
-          to="/upload-track"
-          class="cursor-pointer transition-colors duration-300 ease-in hover:text-(--bg-light-theme) self-center w-8 h-8 flex justify-center items-center"
-          active-class="text-(--bg-light-theme)"
-          title="Загрузка треков"
-        >
-          <i class="fa-solid fa-arrow-up-from-bracket fa-lg"></i>
-        </router-link>
+        </RouterLink>
       </div>
 
       <div class="relative">
-        <img
-          width="40px"
-          height="40px"
-          class="rounded-full transition-transform duration-500 ease-in-out hover:scale-110 cursor-pointer"
-          src="https://i.pinimg.com/736x/65/de/18/65de18452fed859f7c271a6b8c6ea454.jpg"
-          @click.stop="isOpenDropDown = !isOpenDropDown"
-        />
+        
+        <div
+          class="rounded-full w-8 h-8 transition-transform duration-500 ease-in-out flex justify-center items-center hover:scale-110"
+          @click="
+          istoggleDropDown();
+          openFullUserMenu()"
+        >
+          <i class="fa-solid fa-user"></i>
+        </div>
 
-        <div @mouseleave="isOpenDropDown = false">
+        <div @mouseleave="isOpenDropDown = false"
+        class="max-md:hidden">
           <DropDownLayout :is-visible="isOpenDropDown" position="top">
             <template #top-content>
               <div class="text-right px-4 py-2">
@@ -68,6 +77,8 @@ const userStore = useUserStore();
                     },
                   }"
                   class="block px-4 py-2 duration-600 ease-in-out hover:bg-gray-600 hover:text-white"
+                  active-class="
+                  dropDown-active-link"
                   >Profile</router-link
                 >
               </li>
@@ -83,7 +94,20 @@ const userStore = useUserStore();
             </template>
           </DropDownLayout>
         </div>
+
+        <MobileUserMenu class="md:hidden"/>
       </div>
     </div>
   </aside>
 </template>
+
+<style scoped lang="scss">
+.dropDown-active-link {
+  background: #fff;
+  color: #111;
+  &:hover {
+    background: #fff;
+    color: #111;
+  }
+}
+</style>
