@@ -5,37 +5,46 @@ import PlayerBar from "../components/PlayerBar.vue";
 import SideBar from "../components/SideBar.vue";
 import Loader from "../components/Loader.vue";
 import ModalCreatingPlaylist from "../components/ModalCreatingPlaylist.vue";
-
-import { useModalStore } from "../stores/ModalStore";
-import { useLoadingStore } from "../stores/LoadingStore";
 import ModalEditingPlaylist from "../components/ModalEditingPlaylist.vue";
 
+import { useModalStore } from "../stores/ModalStore";
+import { useLoading } from "../composables/useLoading";
+import ModalAddTrackToPlaylist from "../components/ModalAddTrackToPlaylist.vue";
+import FullPlayerBar from "../components/FullPlayerBar.vue";
+
 const modalStore = useModalStore();
-const loadingStore = useLoadingStore();
-
-
+const { isLoading } = useLoading();
 </script>
 
 <template>
-  <div v-if="!loadingStore.isLoading" class="home__inner">
+  <div v-if="!isLoading" class="home__inner">
     <SideBar />
 
     <main
-      class="main__content scrollbar-custom shadow-xl py-4 pl-4 pr-4 rounded-sm bg-(--dark-theme-color-third) text-(--dark-theme-color-gray)"
+      class="main__content scrollbar-custom shadow-xl py-4 pl-4 pr-4 rounded-sm bg-(--dark-theme-color-third) text-white"
     >
       <router-view></router-view>
     </main>
 
     <PlayerBar />
+    <FullPlayerBar class="block md:hidden"/>
   </div>
+
   <Loader v-else />
+
   <ModalCreatingPlaylist
     v-if="modalStore.activeModal === 'ModalCreatingPlaylist'"
   />
-  <ModalEditingPlaylist v-if="modalStore.activeModal === 'ModalEditingPlaylist'"/>
+  <ModalEditingPlaylist
+    v-if="modalStore.activeModal === 'ModalEditingPlaylist'"
+  />
+  <!-- <ModalAddingTrack v-if="modalStore.activeModal === 'ModalAddingTrack'" /> -->
+  <ModalAddTrackToPlaylist
+    v-if="modalStore.activeModal === 'ModalAddTrackToPlaylist'"
+  ></ModalAddTrackToPlaylist>
 </template>
 
-<style lang="scss">
+<style scoped lang="scss">
 .home__inner {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -52,6 +61,21 @@ const loadingStore = useLoadingStore();
   color: #fff;
 
   height: 100vh;
+
+  & {
+    @media (max-width: 1023px) {
+      grid-template-areas:
+        "sidebar content"
+        "player player";
+    }
+
+    @media (max-width: 767px) {
+      grid-template-areas:
+        "content content"
+        "player player"
+        "sidebar sidebar";
+    }
+  }
 }
 
 .sidebar {

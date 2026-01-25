@@ -1,43 +1,78 @@
 <script setup lang="ts">
-import ModalLayout from "../layouts/ModalLayout.vue";
 import { useModalStore } from "../stores/ModalStore";
+import { usePlaylistStore } from "../stores/PlaylistStore";
+import { useRoute } from "vue-router";
+
+import ModalLayout from "../layouts/ModalLayout.vue";
 import BaseInputLayout from "../layouts/InputBaseLayout.vue";
 import ButtonBaseLayout from "../layouts/ButtonBaseLayout.vue";
-import { ref } from "vue";
+import Toggle from "./Toggle.vue";
+import { ref, onMounted, computed } from "vue";
+import { useFileImage } from "../composables/useFIleImage";
+import UploadImage from "./UploadImage.vue";
+import { useGetCoverImage } from "../composables/usegetImageCover";
 
 const modalStore = useModalStore();
+const playlistStore = usePlaylistStore();
 
-const fileInput = ref<HTMLInputElement | null>(null);
-const previewImage = ref<string | null>(null);
+const route = useRoute();
 
-const onFileChange = (event: Event) => {
-  const target = event.target as HTMLInputElement;
-  if (target.files === null) return null;
+const {
+  previewImage,
+  file: fileImage,
+  OnFileImageChange,
+  resetOnFileImageChange,
+} = useFileImage();
 
-  const file = target.files[0];
+const {coverImage, getCoverImage} = useGetCoverImage();
 
-  if (file && file.type.startsWith("image/")) {
-    const reader = new FileReader();
-    reader.onload = () => {
-      previewImage.value = reader.result as string;
-    };
-    reader.readAsDataURL(file);
+const playlistId = Number(route.params.playlistId);
+
+const handlegetCoverImage = () => {
+  if(playlistStore.playListInfo){
+    getCoverImage(playlistStore.playListInfo?.coverUrl)
+  }
+}
+
+const isPublicPlaylist = ref(false);
+const titlePlaylist = ref(playlistStore.playListInfo?.title);
+console.log(titlePlaylist.value);
+
+const handleRemovePlaylist = () => {
+  playlistStore.deletePlaylist(playlistId);
+};
+
+const editedTitle = computed(() => {
+  return titlePlaylist.value !== playlistStore.playListInfo?.title;
+});
+
+const handleEditingPlaylist = () => {
+  const formData = new FormData();
+
+  if (formData) {
+    formData.append("id", String(playlistId));
+    formData.append("title", String(titlePlaylist.value));
+    formData.append("isPublic", String(isPublicPlaylist.value));
+    if (fileImage.value) {
+      formData.append("image", fileImage.value);
+    }
+
+    playlistStore.editingPlaylist(formData);
   }
 };
 
-const resetOnFileChange = () => {
-  previewImage.value = null;
-  if (fileInput.value) {
-    console.log(fileInput.value.value);
-    fileInput.value.value = "";
-  }
-};
+onMounted(
+  handlegetCoverImage
+);
+
 </script>
 
 <template>
   <ModalLayout>
     <template #header>
-      <h3 class="text-xl font-semibold text-gray-900">Редактирование плейлиста</h3>
+      <h3 class="text-xl font-semibold text-gray-900">
+        Редактирование плейлиста
+      </h3>
 
       <button
         type="button"
@@ -48,60 +83,16 @@ const resetOnFileChange = () => {
         <i class="fa-solid fa-xmark fa-lg"></i>
       </button>
     </template>
-    
+
     <template #body>
       <div class="flex gap-4 items-start">
-        <div>
-          <div>
-            <div
-              class="relative group w-32 aspect-square rounded-sm overflow-hidden"
-            >
-              <!-- Превью изображения -->
-              <div
-                class="flex justify-center items-center h-full border-3 rounded-lg"
-                v-if="!previewImage"
-              >
-                <i class="fa-solid fa-image text-4xl"></i>
-              </div>
-
-              <img
-                v-if="previewImage"
-                :src="previewImage"
-                class="w-full h-full object-cover aspect-square rounded-sm z-50"
-              />
-
-              <!-- Кнопка закрытия — ВНЕ label! -->
-              <i
-                v-if="previewImage"
-                @click="resetOnFileChange"
-                class="fa-solid fa-xmark absolute top-0 right-0 bg-(--dark-theme-color-fifth) text-white rounded-sm p-1 z-51 cursor-pointer"
-              ></i>
-
-              <!-- Зона загрузки (label) -->
-              <label for="file-upload">
-                <div
-                  v-if="!previewImage"
-                  class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-500 cursor-pointer"
-                >
-                  <button
-                    class="bg-white p-2 rounded-full w-[60px] aspect-square pointer-events-none"
-                  >
-                    <i class="fa-solid fa-upload text-gray-800"></i>
-                  </button>
-                </div>
-              </label>
-
-              <input
-                id="file-upload"
-                ref="fileInput"
-                class="hidden"
-                type="file"
-                accept="image/*"
-                @change="onFileChange"
-              />
-            </div>
-          </div>
-        </div>
+        <UploadImage
+          :is-editing="true"
+          :cover-track="coverImage"
+          :preview-image="previewImage"
+          @reset-preview="resetOnFileImageChange"
+          @upload="OnFileImageChange"
+        />
 
         <div class="flex-1 flex flex-col gap-2">
           <BaseInputLayout>
@@ -110,38 +101,44 @@ const resetOnFileChange = () => {
             </template>
             <template #input>
               <input
+                v-model="titlePlaylist"
                 type="text"
                 class="rounded w-full block py-1.5 px-2 ring-1 ring-inset ring-gray-400 focus:text-gray-800"
                 placeholder="Название плейлиста"
+                maxlength="20"
               />
             </template>
           </BaseInputLayout>
 
-          <BaseInputLayout>
-            <template #label>
-              <label> Описание плейлиста </label>
-            </template>
-            <template #input>
-              <input
-                type="text"
-                class="rounded w-full block py-1.5 px-2 ring-1 ring-inset ring-gray-400 focus:text-gray-800"
-                placeholder="Описание плейлиста"
-              />
-            </template>
-          </BaseInputLayout>
+          <Toggle
+            title-toggle="Публичный плейлист"
+            v-model="isPublicPlaylist"
+          />
         </div>
       </div>
     </template>
-    
+
     <template #footer>
       <div class="flex justify-between">
-        <ButtonBaseLayout class="w-[180px] bg-red-900 hover:bg-red-800" type="button" aria-label="Закрыть окно">
+        <ButtonBaseLayout
+          class="w-[150px] bg-red-900 hover:bg-red-800"
+          type="button"
+          aria-label="Удалить плейлист"
+          @click="handleRemovePlaylist"
+        >
           Удалить плейлист
         </ButtonBaseLayout>
 
-        <ButtonBaseLayout class="w-[150px]" type="button" aria-label="Закрыть окно">
+        <ButtonBaseLayout
+          :disabled="!editedTitle"
+          class="w-[150px]  disabled:opacity-70"
+          type="button"
+          aria-label="Редактировать плейлист"
+          @click="handleEditingPlaylist"
+        >
           Редактировать
         </ButtonBaseLayout>
+
       </div>
     </template>
   </ModalLayout>

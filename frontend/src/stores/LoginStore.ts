@@ -1,7 +1,10 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import api from "../services/apiInstance";
-import { useAuthStore } from "./AuthStore";
+import { useAuth } from "../composables/useAuth";
+import { useToast } from "../composables/useToast";
+import getErrorMessage from "../utils/errorMessage";
+import { isApiErrorResponse } from "../types/types";
 
 export const useLoginStore = defineStore("login", () => {
   const userEmail = ref("");
@@ -14,7 +17,8 @@ export const useLoginStore = defineStore("login", () => {
     userPassword.value = "";
   };
 
-  const authStore = useAuthStore();
+  const { setToken } = useAuth();
+  const { error: errorMessage } = useToast();
 
   const loginUser = async () => {
     try {
@@ -23,27 +27,33 @@ export const useLoginStore = defineStore("login", () => {
         password: userPassword.value,
       });
 
-      // const token = response.data;
-
       if (response.status === 200) {
-        // localStorage.setItem("token", token);
-        authStore.setToken(response.data);
-        alert("Вы успешно вошли в систему!");
+        setToken(response.data);
         serverErrors.value = "";
         resetFormLoginData();
         return true;
       }
-    } catch (error: any) {
-      if (error.response) {
-        console.error("Ошибка входа:", error.response.data);
+
+    } catch (error: unknown) {
+      
+      let _message: string;
+
+      if (isApiErrorResponse(error)) {
+        
         if (error.response.status === 403) {
-          serverErrors.value = "Email или пароль были введены не правильно";
+          _message = "Email или пароль были введены не правильно";
+          errorMessage(_message);
         } else if (error.response.status === 401) {
-          serverErrors.value =
+          _message =
             "Неавторизованный: для доступа к этому ресурсу требуется полная аутентификация";
+          errorMessage(_message);
+        } else {
+          _message = getErrorMessage(error.response.data) || "Ошибка сервера";
+          errorMessage(_message);
         }
       } else {
-        console.error("Ошибка подключения:", error);
+        _message = getErrorMessage(error);
+        errorMessage(_message);
       }
       return false;
     }

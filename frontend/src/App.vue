@@ -2,12 +2,20 @@
 import { RouterView } from "vue-router";
 import { useUserStore } from "./stores/UserStore";
 import { onMounted } from "vue";
+import { useLoading } from "./composables/useLoading";
 
 const userStore = useUserStore();
 
-onMounted(() => userStore.fetchCurrentUser());
+const { isLoading } = useLoading();
+
+const handleFetchCurrentUser = async () => {
+  await userStore.fetchCurrentUser();
+};
+
+onMounted(handleFetchCurrentUser);
 </script>
 
 <template>
-  <router-view></router-view>
+  <div v-if="isLoading">Загрузка данных пользователя ...</div>
+  <router-view v-else></router-view>
 </template>

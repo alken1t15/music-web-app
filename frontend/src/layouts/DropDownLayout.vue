@@ -30,7 +30,7 @@ const positionClasses: Record<string, string> = {
   
   <div
     id="dropdown"
-    class="absolute z-1000 divide-y divide-gray-100 rounded-lg shadow-sm w-60 bg-gray-700 cursor-pointer"
+    class="absolute z-1 divide-y divide-gray-100 rounded-lg shadow-sm w-60 bg-gray-700 cursor-pointer"
     :class="positionClasses[props.position]"
     v-if="props.isVisible"
   >
