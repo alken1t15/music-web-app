@@ -5,13 +5,13 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import kz.alken1t.backend.dto.AlbumDTO;
 import kz.alken1t.backend.security.ServiceArtist;
 import kz.alken1t.backend.service.ServiceAlbum;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,11 +25,10 @@ import java.util.List;
 @RequestMapping("/artist")
 @Tag(name = "Контроллер артист", description = "Работа с артистами")
 @Validated
+@RequiredArgsConstructor
 public class ControllerArtist {
-    @Resource
-    private ServiceArtist serviceArtist;
-    @Resource
-    private ServiceAlbum serviceAlbum;
+    private final ServiceArtist serviceArtist;
+    private final ServiceAlbum serviceAlbum;
 
     @GetMapping("/{id}")
     @Operation(summary = "Получение артиста", description = "Получение данных артиста")

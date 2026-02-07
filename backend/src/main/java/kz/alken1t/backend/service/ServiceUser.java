@@ -8,6 +8,7 @@ import kz.alken1t.backend.repository.RepositoryUser;
 import lombok.AllArgsConstructor;
 import org.apache.tomcat.util.net.openssl.ciphers.Authentication;
 import org.modelmapper.internal.bytebuddy.build.HashCodeAndEqualsPlugin;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -28,6 +29,11 @@ public class ServiceUser {
 
     public UserDTO findByEmail(List<PlaylistDTO> playlistDTOs, List<AlbumDTO> albumDTOs, List<PlaylistDTO> playlistCustom) {
         User user = getUserFromAuthentication();
+        if (user == null) return null;
+        return returnUserDto(user, playlistDTOs, albumDTOs,playlistCustom);
+    }
+
+    public UserDTO findByEmail(User user, List<PlaylistDTO> playlistDTOs, List<AlbumDTO> albumDTOs, List<PlaylistDTO> playlistCustom) {
         if (user == null) return null;
         return returnUserDto(user, playlistDTOs, albumDTOs,playlistCustom);
     }

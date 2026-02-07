@@ -2,8 +2,7 @@ package kz.alken1t.backend.controllers;
 
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.ConstraintViolationException;
-import kz.alken1t.backend.exception.ValidationErrorResponse;
-import kz.alken1t.backend.exception.Violation;
+import kz.alken1t.backend.exception.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -11,6 +10,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -45,6 +45,54 @@ public class ErrorHandlingControllerAdvice {
         final List<Violation> violations = e.getBindingResult().getFieldErrors().stream()
                 .map(error -> new Violation(error.getField(), error.getDefaultMessage()))
                 .collect(Collectors.toList());
+        return new ValidationErrorResponse(violations);
+    }
+
+    @ExceptionHandler(ErrorImgFile.class)
+    @ApiResponse(description = "Были отправлены не корректные данные",responseCode = "409")
+    @ResponseStatus(HttpStatus.CONFLICT)
+    @ResponseBody
+    public ValidationErrorResponse errorImgFile(
+            ErrorImgFile e
+    ) {
+        final List<Violation> violations = new ArrayList<>();
+        violations.add(new Violation("image",e.getMessage()));
+        return new ValidationErrorResponse(violations);
+    }
+
+    @ExceptionHandler(ErrorMusicFile.class)
+    @ApiResponse(description = "Были отправлены не корректные данные",responseCode = "409")
+    @ResponseStatus(HttpStatus.CONFLICT)
+    @ResponseBody
+    public ValidationErrorResponse errorMusicFile(
+            ErrorMusicFile e
+    ) {
+        final List<Violation> violations = new ArrayList<>();
+        violations.add(new Violation("audio",e.getMessage()));
+        return new ValidationErrorResponse(violations);
+    }
+
+    @ExceptionHandler(ErrorMusicTime.class)
+    @ApiResponse(description = "Были отправлены не корректные данные",responseCode = "400")
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ResponseBody
+    public ValidationErrorResponse errorMusicTime(
+            ErrorMusicTime e
+    ) {
+        final List<Violation> violations = new ArrayList<>();
+        violations.add(new Violation("audio",e.getMessage()));
+        return new ValidationErrorResponse(violations);
+    }
+
+    @ExceptionHandler(ErrorFile.class)
+    @ApiResponse(description = "Были отправлены не корректные данные",responseCode = "400")
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ResponseBody
+    public ValidationErrorResponse errorFile(
+            ErrorFile e
+    ) {
+        final List<Violation> violations = new ArrayList<>();
+        violations.add(new Violation("file",e.getMessage()));
         return new ValidationErrorResponse(violations);
     }
 }

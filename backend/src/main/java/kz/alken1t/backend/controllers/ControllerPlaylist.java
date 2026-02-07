@@ -4,21 +4,21 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import kz.alken1t.backend.dto.PlayListMusicFindDTO;
 import kz.alken1t.backend.dto.PlaylistCreateDTO;
-import kz.alken1t.backend.dto.PlaylistDTO;
 import kz.alken1t.backend.dto.PlaylistEditDTO;
 import kz.alken1t.backend.entity.Playlists;
 import kz.alken1t.backend.entity.User;
+import kz.alken1t.backend.exception.ErrorImgFile;
 import kz.alken1t.backend.service.ServiceFile;
 import kz.alken1t.backend.service.ServicePlaylist;
 import kz.alken1t.backend.service.ServiceUser;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.apache.commons.math3.util.Pair;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -26,16 +26,13 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/playlist")
-@AllArgsConstructor
+@RequiredArgsConstructor
 @Validated
 @Tag(name = "Контроллер плейлист", description = "Работа с плейлистом")
 public class ControllerPlaylist {
-    @Resource
-    private ServicePlaylist serviceplaylist;
-    @Resource
-    private ServiceUser serviceuser;
-    @Resource
-    private ServiceFile servicefile;
+    private final ServicePlaylist serviceplaylist;
+    private final ServiceUser serviceuser;
+    private final ServiceFile servicefile;
 
     @GetMapping("/{id}")
     @SecurityRequirement(name = "JWT")
@@ -58,7 +55,7 @@ public class ControllerPlaylist {
         User user = serviceuser.getUserFromAuthentication();
         Pair<Boolean, String> upload = servicefile.uploadFile(dto.getImage());
         if (!upload.getFirst()) {
-            return ResponseEntity.badRequest().build();
+            throw new ErrorImgFile("Не удалось сохранить изображение");
         }
         return serviceplaylist.createPlayList(dto, user, upload.getSecond());
     }
@@ -75,7 +72,7 @@ public class ControllerPlaylist {
         if (dto.getImage() != null) {
             Pair<Boolean, String> upload = servicefile.uploadFile(dto.getImage());
             if (!upload.getFirst()) {
-                return ResponseEntity.badRequest().build();
+                throw new ErrorImgFile("Не удалось сохранить изображение");
             }
             return serviceplaylist.editPlayList(dto, user, upload.getSecond());
         } else {
@@ -96,10 +93,10 @@ public class ControllerPlaylist {
         if (playlists != null) {
             Boolean isDelete = servicefile.deleteFile(playlists.getCoverUrl());
             if (!isDelete) {
-                return ResponseEntity.badRequest().build();
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Не удалось удалить изображение");
             }
         } else {
-            return ResponseEntity.notFound().build();
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Не был найден плейлист у пользователя для удаления");
         }
         return serviceplaylist.deletePlayList(playlists);
     }

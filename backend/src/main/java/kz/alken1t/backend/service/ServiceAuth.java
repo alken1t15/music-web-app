@@ -6,6 +6,8 @@ import kz.alken1t.backend.entity.Playlists;
 import kz.alken1t.backend.entity.User;
 import kz.alken1t.backend.repository.RepositoryPlaylist;
 import kz.alken1t.backend.repository.RepositoryUser;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -15,6 +17,7 @@ import java.time.LocalDate;
 
 @Service
 public class ServiceAuth {
+    private static final Logger LOGGER = LoggerFactory.getLogger(ServiceAuth.class);
     @Resource
     private RepositoryUser repositoryUser;
 
@@ -28,10 +31,12 @@ public class ServiceAuth {
         userAuthDTO.setPassword(passwordEncoder.encode(userAuthDTO.getPassword()));
         User userIsHave = repositoryUser.findByEmail(userAuthDTO.getEmail()).orElse(null);
         if (userIsHave != null) {
+            LOGGER.warn("Попытка регистрации нового пользователя с занятым email {}", userAuthDTO.getEmail());
             return ResponseEntity.status(HttpStatus.CONFLICT).body("Такой email уже занят");
         }
         userIsHave = repositoryUser.findByUsername(userAuthDTO.getUsername()).orElse(null);
         if (userIsHave != null) {
+            LOGGER.warn("Попытка регистрации нового пользователя с занятым username {}", userAuthDTO.getUsername());
             return ResponseEntity.status(HttpStatus.CONFLICT).body("Такой username уже занят");
         }
         User user = new User(userAuthDTO.getUsername(), userAuthDTO.getPassword(), "user", userAuthDTO.getEmail(), userAuthDTO.getBirthdate(), userAuthDTO.getCountry(),"favorite.png");
@@ -39,6 +44,7 @@ public class ServiceAuth {
         repositoryUser.save(user);
         Playlists playlist = new Playlists("Favorite", false, "favorite.png", LocalDate.now(), user);
         repositoryPlaylists.save(playlist);
+        LOGGER.info("Зарегистрирован новый пользователь c username: {}", userAuthDTO.getUsername());
         return ResponseEntity.ok("Пользователь зарегистрирован");
     }
 }

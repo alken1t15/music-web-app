@@ -12,15 +12,15 @@ CREATE TABLE users
     image_url  TEXT                NOT NULL,       -- Фото профиля
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP -- Дата регистрации
 );
-
+--  Пароли alex.0410@mail.ru : alken1t1, kramzos@mail.ru: kramzos1
 insert into users (username, password, role, email, birthdate, image_url, country)
-values ('alken1t', '$2a$12$llUyFMhgZZqT710qGHRykun/GkNounIEJdZrlZmIcfkMyyRLAwWH2', 'user', 'alex.0410@mail.ru',
+values ('alken1t', '$2a$12$zgg7X8ygMSX3K1kY3D03weN5GfKw6aNsHV1RvOr1UrdTP7fKiO5CG', 'user', 'alex.0410@mail.ru',
         '2004-08-12', 'favorite.png', 'Казахстан');
 insert into users (username, password, role, email, birthdate, image_url, country)
-values ('kramzos', '$2a$12$VRV1xCvH0zOlQPOzT3S06OvzDjrLZbndStDSO.Y.gTUbY03rLzlWK', 'user', 'kramzos@mail.ru',
+values ('kramzos', '$2a$12$txMsnAwwR/cYFKGyy676dOrBWKg0O9ABTn/XHYLouXl/IfbUxaFSq', 'user', 'kramzos@mail.ru',
         '2001-02-16', 'favorite.png', 'Россия');
 insert into users (username, password, role, email, birthdate, image_url, country)
-values ('likesnice', '$2a$12$nCYmNedf4kl.oCFnspq2ju4D9dAP8o3E/vUCDKWt4/DUyWTtO6kFe', 'user', 'likesnice@mail.ru',
+values ('likesnice', '$2a$12$WOa29z.hoXvsrHN8pw8qMeMCyjIlORc.u3nC/6zaBRR3IEXAWWZVq', 'user', 'likesnice@mail.ru',
         '1988-03-17', 'favorite.png', 'Казахстан');
 -- 2. Артисты (только официальные)
 CREATE TABLE artists

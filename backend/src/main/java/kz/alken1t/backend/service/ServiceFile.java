@@ -1,5 +1,7 @@
 package kz.alken1t.backend.service;
 
+import kz.alken1t.backend.exception.ErrorFile;
+import kz.alken1t.backend.exception.ErrorMusicFile;
 import org.apache.commons.math3.util.Pair;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,6 +20,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class ServiceFile {
@@ -26,27 +29,26 @@ public class ServiceFile {
     @Value("${file.path.music}")
     private String music;
     private static final Logger LOGGER = LoggerFactory.getLogger(ServiceFile.class);
-    public ResponseEntity<Resource> getFile(String filename) throws IOException {
+    public ResponseEntity<?> getFile(String filename) throws IOException {
         int dotIndex = filename.lastIndexOf(".");
         if (dotIndex == -1) {
             LOGGER.error("Не удалось получить файл из-за проблем с расширением файла");
-            throw new IllegalArgumentException("Файл без расширения: " + filename);
+            throw new ErrorFile("Файл без расширения: " + filename);
         }
 
         String extension = filename.substring(dotIndex + 1).toLowerCase();
         Path path = switch (extension) {
             case "mp3" -> Paths.get(music, filename);
             case "png", "jpg" -> Paths.get(img, filename);
-            default -> null;
+            default -> {
+                LOGGER.error("Данный формат не поддерживается " + filename);
+                throw new ErrorFile("Данный формат не поддерживается " + filename);
+            }
         };
 
-        if (path == null) {
-            LOGGER.error("Не найден файл");
-            return ResponseEntity.notFound().build();
-        }
-
         if (!Files.exists(path)) {
-            return ResponseEntity.notFound().build();
+            LOGGER.error("Не найден файл");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Не был найден файл");
         }
 
         Resource resource = new UrlResource(path.toUri());
@@ -153,23 +155,28 @@ public class ServiceFile {
 
     public Pair<Boolean, String> uploadFile(MultipartFile file) {
         if (file == null) {
+            LOGGER.warn("Попытка сохранение пустого файла");
             return new Pair<>(false, "");
         }
 
         try {
             if (file.isEmpty()) {
+                LOGGER.warn("Попытка сохранение пустого файла");
                 return new Pair<>(false, "");
             }
 
             String filename = file.getOriginalFilename();
             if (filename == null || filename.isEmpty()) {
+                LOGGER.warn("Попытка сохранение пустого файла");
                 return new Pair<>(false, "");
             }
             String[] temp = filename.split("\\.");
-            filename = temp[0] + "algo" + filename.hashCode() + "." + temp[1];
+            UUID uuid = UUID.randomUUID();
+            filename = temp[0] + uuid.toString() + "." + temp[1];
 
             int dotIndex = filename.lastIndexOf(".");
             if (dotIndex == -1) {
+                LOGGER.warn("Отсутствует расширение у файла");
                 return new Pair<>(false, "");
             }
 
@@ -186,11 +193,13 @@ public class ServiceFile {
                     uploadPath = Paths.get(img);
                     break;
                 default:
+                    LOGGER.warn("Попытка сохранение не поддерживаемого формата файла {} ",  filename);
                     return new Pair<>(false, "");
             }
 
             // Создаем директорию, если её нет
             if (!Files.exists(uploadPath)) {
+                LOGGER.warn("Отсутствует директория для хранение файлов");
                 Files.createDirectories(uploadPath);
             }
 
@@ -199,10 +208,11 @@ public class ServiceFile {
 
             // Сохраняем файл
             file.transferTo(filePath);
-            LOGGER.info("Файл успешно сохранён " + filename);
+            LOGGER.info("Файл успешно сохранён {} ", filename);
             return new Pair<>(true, filename);
 
         } catch (IOException e) {
+            LOGGER.warn("Не удалось сохранить файл по причине: {} ", e.getMessage());
             return new Pair<>(false, "");
         }
     }
@@ -210,6 +220,7 @@ public class ServiceFile {
     public Boolean deleteFile(String filename) {
         int dotIndex = filename.lastIndexOf(".");
         if (dotIndex == -1) {
+            LOGGER.warn("Отсутствует расширение у файла");
             return false;
         }
         String extension = filename.substring(dotIndex + 1).toLowerCase();
@@ -225,6 +236,7 @@ public class ServiceFile {
                 uploadPath = Paths.get(img);
                 break;
             default:
+                LOGGER.warn("Попытка удаление не поддерживаемого формата файла {} ",  filename);
                 return false;
         }
 
@@ -235,6 +247,7 @@ public class ServiceFile {
             Files.delete(filePath);
             LOGGER.info("Файл успешно удален " + filename);
         } catch (IOException e) {
+            LOGGER.warn("Не удалось удалить файл по причине: {} ", e.getMessage());
             return false;
         }
         return true;
