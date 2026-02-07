@@ -11,6 +11,8 @@ import kz.alken1t.backend.entity.Tracks;
 import kz.alken1t.backend.entity.User;
 import kz.alken1t.backend.repository.RepositoryPlaylist;
 import kz.alken1t.backend.repository.RepositoryPlaylistTracks;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -27,6 +29,8 @@ public class ServicePlaylist {
     @Resource
     private RepositoryPlaylistTracks repositoryplaylisttracks;
 
+    private final Logger LOGGER = LoggerFactory.getLogger(ServicePlaylist.class);
+
     public Playlists findById(long id) {
         return repositoryplaylist.findById(id).orElse(null);
     }
@@ -38,7 +42,7 @@ public class ServicePlaylist {
     public ResponseEntity<?> getPlayListById(@Valid @NotNull @Min(0) Long id) {
         Playlists playlist = findById(id);
         if (playlist == null) {
-            return ResponseEntity.notFound().build();
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Плейлист не был найден по id");
         }
         PlaylistDTO playlistDTO = new PlaylistDTO(playlist.getId(), playlist.getTitle(), playlist.getCoverUrl(), playlist.getCreatedAt());
         List<PlaylistTracksDTO> playlistTracks = new ArrayList<>();
@@ -60,9 +64,10 @@ public class ServicePlaylist {
         if (playlist == null) {
             playlist = new Playlists(dto.getTitle(), dto.getIsPublic(), second, LocalDate.now(), user);
             repositoryplaylist.save(playlist);
+            LOGGER.info("Был создан новый плейлист: {} у пользователя: {}", playlist.getId(), user.getUsername());
             return ResponseEntity.ok("Плейлист создан");
         } else {
-            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("Плейлист с таким названием уже есть");
         }
     }
 
@@ -77,12 +82,12 @@ public class ServicePlaylist {
             playlist.setCreatedAt(LocalDate.now());
             Playlists playlistCheck = repositoryplaylist.findByUserIdAndTitle(user.getId(), dto.getTitle());
             if (playlistCheck != null) {
-                return ResponseEntity.status(HttpStatus.CONFLICT).build();
+                return ResponseEntity.status(HttpStatus.CONFLICT).body("Плейлист с таким названием уже есть");
             }
             repositoryplaylist.save(playlist);
             return ResponseEntity.ok("Плейлист изменен успешно");
         }
-        return ResponseEntity.notFound().build();
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Не был найден такой плейлист у пользователя");
     }
 
     public ResponseEntity<?> deletePlayList(Playlists playlist) {
@@ -90,14 +95,14 @@ public class ServicePlaylist {
             repositoryplaylist.delete(playlist);
             return ResponseEntity.ok("Плейлист был удален");
         }
-        return ResponseEntity.notFound().build();
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Не был найден плейлист у пользователя для удаления");
     }
 
     public ResponseEntity<?> findMusicInPlayList(@Valid PlayListMusicFindDTO dto, User user) {
         Playlists playlists = findById(dto.getId());
         Boolean isPublic = playlists.getIsPublic();
         if (!isPublic && !playlists.getUser().getId().equals(user.getId())) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("Поиск песни в не публичном плейлисте, который не принадлежит пользователю");
         }
         List<PlaylistTracks> tracks;
         if (isPublic) {
@@ -106,7 +111,7 @@ public class ServicePlaylist {
             tracks = repositoryplaylisttracks.findByPlaylistIdAndTrackTittle(dto.getId(), dto.getTitle());
         }
         if (tracks.isEmpty()) {
-            return ResponseEntity.notFound().build();
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Не был найден трек по названию: " + dto.getTitle());
         }
         List<TracksDTO> tracksDTO = new ArrayList<>();
         for (PlaylistTracks playlistTracks : tracks) {

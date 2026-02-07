@@ -10,7 +10,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import kz.alken1t.backend.service.ServiceFile;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -22,7 +22,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/file")
-@AllArgsConstructor
+@RequiredArgsConstructor
 @Tag(name = "Контроллер файлов", description = "Отвечает за работу с файлами")
 @Validated
 public class ControllerFile {
@@ -34,7 +34,7 @@ public class ControllerFile {
     @ApiResponse(responseCode = "403", description = "Отказано в доступе")
     @ApiResponse(responseCode = "404", description = "Файл не найден")
     @ApiResponse(responseCode = "200", description = "Файл найден")
-    public ResponseEntity<Resource> getImage(@Valid @PathVariable @NotBlank @Parameter(description = "Название файла с расширением", required = true, example = "favorite.png") String filename) throws IOException {
+    public ResponseEntity<?> getImage(@Valid @PathVariable @NotBlank @Parameter(description = "Название файла с расширением", required = true, example = "favorite.png") String filename) throws IOException {
         return serviceFile.getFile(filename);
     }
 
