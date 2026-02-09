@@ -5,7 +5,6 @@ import NotFoundTrack from "./NotFoundTrack.vue";
 
 const player = usePlayerStore();
 
-
 </script>
 
 <template>

@@ -1,20 +1,12 @@
 <script setup lang="ts">
-import type { PropType } from "vue";
+// import type { PropType } from "vue";
 
-const props = defineProps({
-  isVisible: Boolean,
-  position: {
-    type: String as PropType<
-      | "top"
-      | "bottom"
-      | "left"
-      | "right"
-      | "topRight"
-      | "bottomRight"
-    >,
-    default: "bottom",
-  },
-});
+interface DropDownLayoutProps {
+  isVisible: boolean;
+  position: "top" | "bottom" | "left" | "right" | "topRight" | "bottomRight";
+}
+
+const { position = "bottom" } = defineProps<DropDownLayoutProps>();
 
 const positionClasses: Record<string, string> = {
   top: "bottom-full mb-2",
@@ -27,12 +19,11 @@ const positionClasses: Record<string, string> = {
 </script>
 
 <template>
-  
   <div
     id="dropdown"
-    class="absolute z-1 divide-y divide-gray-100 rounded-lg shadow-sm w-60 bg-gray-700 cursor-pointer"
-    :class="positionClasses[props.position]"
-    v-if="props.isVisible"
+    class="absolute z-1 divide-gray-100 rounded-lg shadow-sm w-60 bg-gray-700 cursor-pointer"
+    :class="positionClasses[position]"
+    v-if="isVisible"
   >
     <slot name="top-content"></slot>
     <ul

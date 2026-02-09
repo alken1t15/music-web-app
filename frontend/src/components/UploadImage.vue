@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { ref } from "vue";
-
 
 defineProps<{
   isEditing?: boolean,
@@ -13,7 +11,6 @@ const emit = defineEmits<{
   (e: 'upload', event: Event): void;
 }>();
 
-const fileInput = ref(null);
 </script>
 
 <template>

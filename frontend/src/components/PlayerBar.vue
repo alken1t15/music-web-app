@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { usePlayerStore } from "../stores/PlayerStore";
 import { useGetCoverImage } from "../composables/usegetImageCover";
-import { onMounted, watch, computed } from "vue"; // Добавил computed
+import { onMounted, watch, computed, onUnmounted } from "vue"; // Добавил computed
 
 import { formatTime } from "../utils/formatTime";
 import RangeInput from "./RangeInput.vue";
 import PlayerBarSkeleton from "./PlayerBarSkeleton.vue";
 
 const player = usePlayerStore();
-const { coverImage, getCoverImage } = useGetCoverImage();
+const { coverImage, getCoverImage, cleanUp } = useGetCoverImage();
 
 // Добавляем computed для отслеживания загрузки текущего трека
 const isCurrentTrackLoading = computed(() => {
@@ -23,19 +23,19 @@ const handlegetCoverImage = () => {
   }
 };
 
-const openFullPlayer = () => {
-  player.toggleFullPlayerBar();
-};
-
 watch(
   () => player.currentTrack,
   () => {
     handlegetCoverImage();
   },
-  { deep: true }
+  { deep: true },
 );
 
 onMounted(handlegetCoverImage);
+
+onUnmounted(() => {
+  cleanUp();
+});
 </script>
 
 <template>
@@ -48,7 +48,7 @@ onMounted(handlegetCoverImage);
       v-else-if="player.currentTrack"
       class="playerbar rounded-sm bg-(--dark-theme-color-third) text-white p-4 min-w-0"
       aria-label="Audio player bar"
-      @click.stop="openFullPlayer"
+      @click.stop="player.toggleMobilePlayerBar"
     >
       <div
         class="grid grid-cols-[1fr_3fr_1fr] max-md:flex max-md:flex-row max-md:gap-2"
@@ -160,9 +160,13 @@ onMounted(handlegetCoverImage);
               step="0.01"
               max="1"
               :value="player.volume"
-              @input="(e) => {
-                player.setVolume(Number((e.target as HTMLInputElement).value))
-              }"
+              @input="
+                (e) => {
+                  player.setVolume(
+                    Number((e.target as HTMLInputElement).value),
+                  );
+                }
+              "
             />
           </label>
         </div>
@@ -261,5 +265,4 @@ label {
 .slider:hover .level {
   height: calc(var(--slider-height) * 2);
 }
-
 </style>

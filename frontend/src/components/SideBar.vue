@@ -1,20 +1,16 @@
 <script setup lang="ts">
 import { RouterLink } from "vue-router";
-import DropDownLayout from "../layouts/DropDownLayout.vue";
 import MobileUserMenu from "./MobileUserMenu.vue";
+import DropDownSideBar from "./DropDownSideBar.vue";
+import { usePlayerStore } from "../stores/PlayerStore";
 import { ref } from "vue";
-import { useUserStore } from "../stores/UserStore";
 
+const playerStore = usePlayerStore();
 const isOpenDropDown = ref(false);
 
-const userStore = useUserStore();
-
-const istoggleDropDown = () => {
+const toggleDropDown = () => {
   isOpenDropDown.value = !isOpenDropDown.value;
-}
-const openFullUserMenu = () => {
-  userStore.toggleUserFullMenu();
-}
+};
 </script>
 
 <template>
@@ -46,56 +42,21 @@ const openFullUserMenu = () => {
       </div>
 
       <div class="relative">
-        
         <div
-          class="rounded-full w-8 h-8 transition-transform duration-500 ease-in-out flex justify-center items-center hover:scale-110"
-          @click="
-          istoggleDropDown();
-          openFullUserMenu()"
+          class="rounded-full w-8 h-8 transition-transform duration-500 ease-in-out flex justify-center items-center hover:scale-120 hover:text-white"
+          :class="[
+            isOpenDropDown ? ' text-white' : ''
+          ]"
+          @click="toggleDropDown"
         >
-          <i class="fa-solid fa-user"></i>
+          <i class="fa-solid fa-user fa-lg"></i>
         </div>
 
-        <div @mouseleave="isOpenDropDown = false"
-        class="max-md:hidden">
-          <DropDownLayout :is-visible="isOpenDropDown" position="top">
-            <template #top-content>
-              <div class="text-right px-4 py-2">
-                <i
-                  class="fa-solid fa-xmark text-xl text-white"
-                  @click.stop="isOpenDropDown = false"
-                ></i>
-              </div>
-            </template>
-            <template #base>
-              <li>
-                <router-link
-                  :to="{
-                    name: 'user',
-                    params: {
-                      userId: userStore.currentUser?.id,
-                    },
-                  }"
-                  class="block px-4 py-2 duration-600 ease-in-out hover:bg-gray-600 hover:text-white"
-                  active-class="
-                  dropDown-active-link"
-                  >Profile</router-link
-                >
-              </li>
-            </template>
-            <template #bottom-content>
-              <button
-                type="button"
-                class="block px-4 py-2 text-sm duration-600 ease-in-out hover:bg-red-800 text-white rounded-lg rounded-t-none w-full text-left cursor-pointer"
-                @click="userStore.logOut()"
-              >
-                Выйти из аккаунта
-              </button>
-            </template>
-          </DropDownLayout>
+        <div class="max-md:hidden">
+          <DropDownSideBar v-model:open="isOpenDropDown" />
         </div>
 
-        <MobileUserMenu class="md:hidden"/>
+        <MobileUserMenu class="md:hidden" />
       </div>
     </div>
   </aside>
@@ -109,5 +70,26 @@ const openFullUserMenu = () => {
     background: #fff;
     color: #111;
   }
+}
+
+.fade-up-enter-active,
+.fade-up-leave-active {
+  transition: all 2s ease;
+}
+.fade-up-enter-from {
+  opacity: 0;
+  transform: translateY(100%);
+}
+.fade-up-enter-to {
+  opacity: 1;
+  transform: translateY(0);
+}
+.fade-up-leave-from {
+  opacity: 1;
+  transform: translateY(0);
+}
+.fade-up-leave-to {
+  opacity: 0;
+  transform: translateY(100%);
 }
 </style>

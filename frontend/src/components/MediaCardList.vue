@@ -19,7 +19,7 @@ import { type Playlist } from "../types/interfaces";
 import MediaCollectionListLayout from "../layouts/MediaCollectionListLayout.vue";
 import MediaCard from "./MediaCard.vue";
 import { usePosters } from "../composables/useSetPoster";
-import { computed, onMounted, watch } from "vue";
+import { computed, onMounted, onUnmounted, watch } from "vue";
 import BtnCreatingPlaylist from "./BtnCreatingPlaylist.vue";
 import MediaCardSkeleton from "./MediaCardSkeleton.vue";
 
@@ -28,7 +28,7 @@ const props = defineProps<{
   limit?: number;
 }>();
 
-const { posters, loadPosters, isLoading } = usePosters();
+const { posters, loadPosters, isLoading, cleanUp  } = usePosters();
 
 const visibleItems = computed(() => {
   if (!props.items) return [];
@@ -39,4 +39,6 @@ const visibleItems = computed(() => {
 
 onMounted(async () => await loadPosters(props.items));
 watch(() => props.items, loadPosters);
+
+onUnmounted(() => cleanUp())
 </script>

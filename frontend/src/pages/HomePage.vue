@@ -3,34 +3,43 @@ import { RouterView } from "vue-router";
 
 import PlayerBar from "../components/PlayerBar.vue";
 import SideBar from "../components/SideBar.vue";
-import Loader from "../components/Loader.vue";
 import ModalCreatingPlaylist from "../components/ModalCreatingPlaylist.vue";
 import ModalEditingPlaylist from "../components/ModalEditingPlaylist.vue";
 
 import { useModalStore } from "../stores/ModalStore";
-import { useLoading } from "../composables/useLoading";
 import ModalAddTrackToPlaylist from "../components/ModalAddTrackToPlaylist.vue";
-import FullPlayerBar from "../components/FullPlayerBar.vue";
+import MobilePlayerBar from "../components/MobilePlayerBar.vue";
+import { onUnmounted } from "vue";
+import { usePlayerStore } from "../stores/PlayerStore";
 
 const modalStore = useModalStore();
-const { isLoading } = useLoading();
+const playerStore = usePlayerStore();
+
+onUnmounted(() => {
+  playerStore.currentTrack = null;
+  playerStore.currentTrackId = null;
+  playerStore.pause();
+});
 </script>
 
 <template>
-  <div v-if="!isLoading" class="home__inner">
+  <div class="home__inner">
     <SideBar />
 
     <main
-      class="main__content scrollbar-custom shadow-xl py-4 pl-4 pr-4 rounded-sm bg-(--dark-theme-color-third) text-white"
+      class="main__content scrollbar-custom shadow-xl py-4 px-4 rounded-sm bg-(--dark-theme-color-third) text-white"
     >
       <router-view></router-view>
     </main>
 
     <PlayerBar />
-    <FullPlayerBar class="block md:hidden"/>
+    <MobilePlayerBar
+      v-if="playerStore.isMobilePlayerBar"
+      class="flex md:hidden"
+    />
   </div>
 
-  <Loader v-else />
+  <!-- <Loader v-else /> -->
 
   <ModalCreatingPlaylist
     v-if="modalStore.activeModal === 'ModalCreatingPlaylist'"
