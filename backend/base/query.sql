@@ -1,4 +1,4 @@
-create database music_web_app;
+-- create database music_web_app;
 -- Таблица пользователя
 CREATE TABLE users
 (

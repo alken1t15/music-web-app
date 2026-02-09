@@ -1,7 +1,7 @@
 /.idea/
 /backend/mvnw
 /backend/mvnw.cmd
-/backend/.gitignore
+#/backend/.gitignore
 /backend/.gitattributes
 /backend/.mvn/
 
