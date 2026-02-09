@@ -7,7 +7,7 @@ import ModalLayout from "../layouts/ModalLayout.vue";
 import BaseInputLayout from "../layouts/InputBaseLayout.vue";
 import ButtonBaseLayout from "../layouts/ButtonBaseLayout.vue";
 import Toggle from "./Toggle.vue";
-import { ref, onMounted, computed } from "vue";
+import { ref, onMounted, computed, onUnmounted } from "vue";
 import { useFileImage } from "../composables/useFIleImage";
 import UploadImage from "./UploadImage.vue";
 import { useGetCoverImage } from "../composables/usegetImageCover";
@@ -24,26 +24,26 @@ const {
   resetOnFileImageChange,
 } = useFileImage();
 
-const {coverImage, getCoverImage} = useGetCoverImage();
+const {coverImage, getCoverImage, cleanUp} = useGetCoverImage();
 
 const playlistId = Number(route.params.playlistId);
 
 const handlegetCoverImage = () => {
-  if(playlistStore.playListInfo){
-    getCoverImage(playlistStore.playListInfo?.coverUrl)
+  if(playlistStore.playlist){
+    getCoverImage(playlistStore.playlist?.coverUrl)
   }
 }
 
 const isPublicPlaylist = ref(false);
-const titlePlaylist = ref(playlistStore.playListInfo?.title);
-console.log(titlePlaylist.value);
+const titlePlaylist = ref(playlistStore.playlist?.title);
+
 
 const handleRemovePlaylist = () => {
   playlistStore.deletePlaylist(playlistId);
 };
 
 const editedTitle = computed(() => {
-  return titlePlaylist.value !== playlistStore.playListInfo?.title;
+  return titlePlaylist.value !== playlistStore.playlist?.title;
 });
 
 const handleEditingPlaylist = () => {
@@ -64,6 +64,10 @@ const handleEditingPlaylist = () => {
 onMounted(
   handlegetCoverImage
 );
+
+onUnmounted(() => {
+  cleanUp();
+})
 
 </script>
 
@@ -88,7 +92,7 @@ onMounted(
       <div class="flex gap-4 items-start">
         <UploadImage
           :is-editing="true"
-          :cover-track="coverImage"
+          :cover-track="coverImage!"
           :preview-image="previewImage"
           @reset-preview="resetOnFileImageChange"
           @upload="OnFileImageChange"

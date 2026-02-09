@@ -11,6 +11,7 @@ import PlaylistItem from "../components/PlaylistItem.vue";
 import { useAuth } from "../composables/useAuth";
 import UploadTrack from "../components/UploadTrack.vue";
 import AllPlaylists from "../components/AllPlaylists.vue";
+import Test from "../components/Test.vue";
 
 const routes = [
   {
@@ -60,6 +61,11 @@ const routes = [
         meta: { requiresAuth: true },
       },
       {
+        path: "/test",
+        component: Test,
+        meta: { requiresAuth: true },
+      },
+      {
         path: "/:pathMatch(.*)",
         component: PageNotFound,
         meta: { requiresAuth: true },
@@ -83,6 +89,14 @@ const router = createRouter({
 
 router.beforeEach(async (to, from, next) => {
   const { isAuthenticated } = useAuth();
+
+  if (
+    (to.name === "login" || to.name === "register") &&
+    isAuthenticated.value
+  ) {
+    next({ path: "/" });
+    return;
+  }
 
   if (to.meta.requiresAuth && !isAuthenticated.value) {
     next({ name: "login" });

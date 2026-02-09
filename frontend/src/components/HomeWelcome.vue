@@ -1,14 +1,21 @@
 <script setup lang="ts">
 import TitleBaseLayout from "../layouts/TitleBaseLayout.vue";
-import { usePlayerStore } from "../stores/PlayerStore";
 
-const playerStore = usePlayerStore();
+import { useUserStore } from "../stores/UserStore";
+import { onMounted } from "vue";
+
+const userStore = useUserStore();
+
+const handleFetchCurrentUser = async () => {
+  await userStore.fetchCurrentUser();
+};
+
+onMounted(handleFetchCurrentUser);
 </script>
 
 <template>
   <div class="flex justify-center items-center h-full flex-col gap-4 relative">
     <div class="z-1 flex flex-col justify-center items-center gap-6">
-      
       <TitleBaseLayout class="text-6xl"> Мой вайб </TitleBaseLayout>
 
       <router-link

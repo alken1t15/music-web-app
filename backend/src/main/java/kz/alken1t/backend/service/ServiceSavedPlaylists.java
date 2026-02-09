@@ -13,6 +13,8 @@ import kz.alken1t.backend.entity.User;
 import kz.alken1t.backend.repository.RepositoryAlbum;
 import kz.alken1t.backend.repository.RepositoryPlaylist;
 import kz.alken1t.backend.repository.RepositorySavedPlaylists;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -40,31 +42,39 @@ public class ServiceSavedPlaylists {
     @Resource
     private ServiceAlbum serviceAlbum;
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(ServiceSavedPlaylists.class);
+
     public ResponseEntity<?> addNewPlaylist(@Valid SavedPlaylistUserDTO savedPlaylistUserDTO, User user) {
         Playlists playlists = repositoryPlaylist.findById(savedPlaylistUserDTO.getIdPlaylist()).orElse(null);
         if (playlists == null) {
-            return ResponseEntity.notFound().build();
+            LOGGER.warn("Попытка добавление несуществующего чужого плейлиста к себе id плейлиста: {}, пользователь: {} ", savedPlaylistUserDTO.getIdPlaylist(),user.getUsername());
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Не удалось найти плейлист другого пользователя");
         }
         SavedPlaylists checkHave = repositorySavedPlaylists.findByUserAndPlaylist(user, playlists).orElse(null);
         if (checkHave != null) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+            LOGGER.warn("Добавление чужого плейлиста к себе который уже добавлен id плейлиста: {}, пользователь: {} ", savedPlaylistUserDTO.getIdPlaylist(), user.getUsername());
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("Добавление чужого плейлиста к себе который уже добавлен");
         }
         SavedPlaylists savedPlaylists = new SavedPlaylists(LocalDateTime.now(), user, playlists);
         repositorySavedPlaylists.save(savedPlaylists);
+        LOGGER.info("Плейлист был успешно добавлен к пользователю, плейлист: {}, пользователь: {} ", savedPlaylistUserDTO.getIdPlaylist(), user.getUsername());
         return ResponseEntity.ok().build();
     }
 
     public ResponseEntity<?> addNewAlbum(@Valid SavedAlbumUserDTO savedAlbumUserDTO, User user) {
         Albums album = repositoryAlbum.findById(savedAlbumUserDTO.getIdAlbum()).orElse(null);
         if (album == null) {
-            return ResponseEntity.notFound().build();
+            LOGGER.warn("Попытка добавление несуществующего альбома к себе id альбома: {}, пользователь: {} ", savedAlbumUserDTO.getIdAlbum(),user.getUsername());
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Не удалось найти альбом");
         }
         SavedPlaylists checkHave = repositorySavedPlaylists.findByUserAndAlbum(user, album).orElse(null);
         if (checkHave != null) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+            LOGGER.warn("Добавление альбома к себе который уже добавлен id альбома: {}, пользователь: {} ", savedAlbumUserDTO.getIdAlbum(), user.getUsername());
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("Добавление альбома к себе, который уже добавлен");
         }
         SavedPlaylists savedPlaylists = new SavedPlaylists(LocalDateTime.now(), user, album);
         repositorySavedPlaylists.save(savedPlaylists);
+        LOGGER.info("Альбом был успешно добавлен к пользователю, альбом: {}, пользователь: {} ", savedAlbumUserDTO.getIdAlbum(), user.getUsername());
         return ResponseEntity.ok().build();
     }
 

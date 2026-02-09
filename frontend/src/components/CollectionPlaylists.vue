@@ -3,12 +3,8 @@ import TitleBaseLayout from "../layouts/TitleBaseLayout.vue";
 import { RouterLink } from "vue-router";
 import { useUserStore } from "../stores/UserStore";
 import MediaCardList from "./MediaCardList.vue";
-import MediaCardListSkeleton from "./MediaCardSkeleton.vue";
-import { useLoading } from "../composables/useLoading";
 
 const userStore = useUserStore();
-const {isLoading} = useLoading();
-
 
 </script>
 <template>
@@ -22,10 +18,8 @@ const {isLoading} = useLoading();
       </RouterLink>
     </div>
 
-   
-    
     <MediaCardList
-      v-if="userStore.currentUser && !isLoading"
+      v-if="userStore.currentUser"
       :items="userStore.currentUser.playlists"
       :limit="8"
       class="flex-1"

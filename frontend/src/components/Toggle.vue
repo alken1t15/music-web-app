@@ -11,7 +11,6 @@ const emit = defineEmits<{
 
 const onChange = (event: Event) => {
   emit('update:modelValue', (event.target as HTMLInputElement).checked)
-  console.log((event.target as HTMLInputElement).checked)
 }
 
 </script>

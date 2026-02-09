@@ -10,6 +10,7 @@ import kz.alken1t.backend.dto.SavedAlbumUserDTO;
 import kz.alken1t.backend.dto.SavedPlaylistUserDTO;
 import kz.alken1t.backend.service.ServiceSavedPlaylists;
 import kz.alken1t.backend.service.ServiceUser;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -17,17 +18,16 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/collection")
 @Tag(name = "Контроллер добавление коллекции", description = "Добавление к себе чужого плейлиста или альбома")
 public class ControllerSavedPlaylistsAndAlbum {
-    @Resource
-    private ServiceSavedPlaylists serviceSavedPlaylists;
-    @Resource
-    private ServiceUser serviceUser;
+    private final ServiceSavedPlaylists serviceSavedPlaylists;
+    private final ServiceUser serviceUser;
 
     @PostMapping("/playlist/add")
     @SecurityRequirement(name = "JWT")
-    @Operation(summary = "Добавление пользовательского плейлиста  к себе", description = "Добавление пользовательского плейлиста к себе")
+    @Operation(summary = "Добавление пользовательского плейлиста к себе", description = "Добавление пользовательского плейлиста к себе")
     @ApiResponse(responseCode = "403", description = "Отказано в доступе")
     @ApiResponse(responseCode = "404", description = "Не найден плейлист")
     @ApiResponse(responseCode = "409", description = "Такой плейлист уже есть в своей коллекции")

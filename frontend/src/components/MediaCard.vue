@@ -2,10 +2,11 @@
 
 import { type Playlist } from "../types/interfaces";
 
-defineProps<{
+const props = defineProps<{
   item: Playlist;
   covers: Record<number, string>;
 }>();
+
 </script>
 <template>
   <router-link

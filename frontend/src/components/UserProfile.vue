@@ -7,15 +7,8 @@ import TitleBaseLayout from "../layouts/TitleBaseLayout.vue";
 const route = useRoute();
 const userStore = useUserStore();
 
-
-
-
 const userId = Number(route.params.userId);
 
-
-
-
-console.log(userStore.currentUser);
 </script>
 
 <template>

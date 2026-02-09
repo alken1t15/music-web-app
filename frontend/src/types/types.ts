@@ -7,14 +7,7 @@ export type RangeInputProps = {
   classCustom?: string;
 };
 
-export type ValidationViolation = {
-  fieldName: string;
-  message: string;
-};
 
-export type ValidationErrorResponse = {
-  violations: ValidationViolation[];
-};
 
 export type ButtonBaseType = "button" | "submit" | "reset";
 
@@ -24,16 +17,5 @@ export type ModalType =
   | "ModalAddingTrack"
   | "ModalAddTrackToPlaylist";
 
-export type ApiErrorResponse = {
-  status: number;
-  data: unknown;
-};
 
-type ErrorResponse = {
-  response: ApiErrorResponse;
-};
-
-export const isApiErrorResponse = (error: unknown): error is ErrorResponse => {
-  return typeof error === "object" && error !== null && "response" in error;
-};
 

@@ -11,7 +11,7 @@ const truncateFileName = (fileName: string, maxLength: number): string => {
 
   // Если текст без типа файла
   if (dotIndex === -1) {
-    truncateText(fileName, maxLength);
+    return truncateText(fileName, maxLength);
   }
 
   const name = fileName.slice(0, dotIndex); // часть до точки (например, "max_payne_something_long").

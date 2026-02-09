@@ -3,13 +3,13 @@ package kz.alken1t.backend.controllers;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import kz.alken1t.backend.dto.UserAuthDTO;
 import kz.alken1t.backend.dto.UserRegisterDTO;
 import kz.alken1t.backend.security.JWTUtil;
 import kz.alken1t.backend.security.UserDetailsServiceImpl;
 import kz.alken1t.backend.service.ServiceAuth;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -17,16 +17,13 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping
+@RequiredArgsConstructor
 @Tag(name = "Контролер авторизация или регистрация пользователя", description = "Авторизация или регистрация пользователя")
 public class ControllerSecurity {
-    @Resource
-    private ServiceAuth serviceAuth;
-    @Resource
-    private JWTUtil jwtUtil;
-    @Resource
-    private AuthenticationManager authenticationManager;
-    @Resource
-    private UserDetailsServiceImpl userDetailsService;
+    private final ServiceAuth serviceAuth;
+    private final JWTUtil jwtUtil;
+    private final AuthenticationManager authenticationManager;
+    private final UserDetailsServiceImpl userDetailsService;
 
 
     @PostMapping("/register")

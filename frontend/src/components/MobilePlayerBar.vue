@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { usePlayerStore } from "../stores/PlayerStore";
-import { onMounted, watch } from "vue";
+import { onMounted, onUnmounted, watch } from "vue";
 import { usePlaylistStore } from "../stores/PlaylistStore";
 import { useRoute } from "vue-router";
 import { formatTime } from "../utils/formatTime";
@@ -11,7 +11,7 @@ import { useGetCoverImage } from "../composables/usegetImageCover";
 const playerStore = usePlayerStore();
 const playlistStore = usePlaylistStore();
 
-const { coverImage, getCoverImage } = useGetCoverImage();
+const { coverImage, getCoverImage, cleanUp } = useGetCoverImage();
 
 const handlegetCoverImage = () => {
   if (playerStore.currentTrack) {
@@ -22,8 +22,8 @@ const handlegetCoverImage = () => {
 const route = useRoute();
 const playlistId = Number(route.params.playlistId);
 
-const handleFetchPlaylist = async () => {
-  await playlistStore.fetchPlaylist(playlistId);
+const handleFetchPlaylist = () => {
+  playlistStore.fetchPlaylist(playlistId);
 };
 
 watch(
@@ -31,30 +31,37 @@ watch(
   () => {
     handlegetCoverImage();
   },
-  { deep: true }
+  { deep: true },
 );
 
 onMounted(() => {
-  handleFetchPlaylist();
+  handleFetchPlaylist;
   handlegetCoverImage;
+});
+
+onUnmounted(() => {
+  cleanUp();
 });
 </script>
 <template>
   <transition name="slide-up">
     <div
-      v-if="playerStore.isFullPlayerBar"
+      v-if="playerStore.isMobilePlayerBar"
       class="fixed inset-0 bg-(--dark-theme-color-secondary) text-white flex flex-col items-center p-4"
     >
       <div class="w-full relative">
         <button
           class="absolute top-0 left-0 cursor-pointer"
-          @click="playerStore.toggleFullPlayerBar"
+          @click="playerStore.toggleMobilePlayerBar"
         >
           <i class="fa-solid fa-arrow-down"></i>
         </button>
       </div>
 
-      <img :src="coverImage" class="w-64 h-64 rounded-2xl my-10 object-cover" />
+      <img
+        :src="coverImage ? coverImage : '/favorite.jpg'"
+        class="w-64 h-64 rounded-2xl my-10 object-cover"
+      />
 
       <p class="text-lg font-semibold text-center w-64">
         {{ truncateText(playerStore.currentTrack!.title, 20) }}
@@ -135,7 +142,7 @@ onMounted(() => {
 /*Анимации для плавности*/
 .slide-up-enter-active,
 .slide-up-leave-active {
-  transition: all 0.3s ease;
+  transition: all 0.5s ease;
 }
 
 .slide-up-enter-from,

@@ -12,6 +12,7 @@ import jakarta.validation.constraints.NotNull;
 import kz.alken1t.backend.dto.TracksDTO;
 import kz.alken1t.backend.service.ServiceAlbum;
 import kz.alken1t.backend.service.ServiceTracks;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,11 +26,10 @@ import java.util.List;
 @RequestMapping("/album")
 @Tag(name = "Контроллер альбом", description = "Работа с альбомом")
 @Validated
+@RequiredArgsConstructor
 public class ControllerAlbum {
-    @Resource
-    private ServiceAlbum serviceAlbum;
-    @Resource
-    private ServiceTracks serviceTracks;
+    private final ServiceAlbum serviceAlbum;
+    private final ServiceTracks serviceTracks;
 
     @GetMapping("/{id}")
     @SecurityRequirement(name = "JWT")
