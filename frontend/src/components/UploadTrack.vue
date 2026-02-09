@@ -48,7 +48,7 @@ const drop = (e: DragEvent) => {
   if (droppedFile) {
     file.value = droppedFile;
     createUrl(droppedFile);
-    console.log(file.value);
+    
   }
   isDragging.value = false;
 };
@@ -77,7 +77,6 @@ onBeforeUnmount(() => {
 const handlefileUploading = () => {
   if (!file.value) return;
   uploadFileStore.fileUploading(file.value);
-  console.log(file.value);
   removeFile();
 };
 </script>

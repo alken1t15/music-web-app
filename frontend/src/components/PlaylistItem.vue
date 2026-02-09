@@ -3,7 +3,7 @@ import { useModalStore } from "../stores/ModalStore";
 import { usePlaylistStore } from "../stores/PlaylistStore";
 
 import { useRoute, useRouter } from "vue-router";
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, onUnmounted } from "vue";
 
 import { useGetCoverImage } from "../composables/usegetImageCover";
 import TrackList from "./TrackList.vue";
@@ -13,16 +13,16 @@ import { useLoading } from "../composables/useLoading";
 
 const modalStore = useModalStore();
 const playlistStore = usePlaylistStore();
-const { coverImage, getCoverImage } = useGetCoverImage();
-const {isLoading} = useLoading();
+const { coverImage, getCoverImage, cleanUp } = useGetCoverImage();
+const { isLoading } = useLoading();
 
 const router = useRouter();
 const route = useRoute();
 const playlistId = Number(route.params.playlistId);
 
 const handlegetCoverImage = () => {
-  if (playlistStore.playListInfo) {
-    getCoverImage(playlistStore.playListInfo.coverUrl);
+  if (playlistStore.playlist) {
+    getCoverImage(playlistStore.playlist.coverUrl);
   }
 };
 
@@ -57,10 +57,14 @@ onMounted(async () => {
   await handleFetchPlaylist();
   handlegetCoverImage();
 });
+
+onUnmounted(() => {
+  cleanUp();
+});
 </script>
 
 <template>
-  <div class="flex flex-col gap-6 max-md:gap-2">
+  <div class="flex flex-col gap-3 max-md:gap-2">
     <div>
       <button
         @click="goBack"
@@ -74,7 +78,7 @@ onMounted(async () => {
     <PlaylistItemSkeleton v-if="isLoading" />
     <!-- Основной блок -->
     <div
-      v-else-if="playlistStore.playListInfo"
+      v-else-if="playlistStore.playlist"
       class="flex flex-col h-full gap-4 min-w-0"
     >
       <div
@@ -82,7 +86,7 @@ onMounted(async () => {
       >
         <img
           class="w-50 h-50 rounded-sm shadow-lg object-cover flex-shrink-0"
-          :src="coverImage"
+          :src="coverImage ? coverImage : '/favorite.jpg'"
         />
 
         <div
@@ -91,7 +95,7 @@ onMounted(async () => {
           <h1
             class="font-bold text-6xl truncate max-sm:text-center max-sm:text-4xl"
           >
-            {{ playlistStore.playListInfo.title }}
+            {{ playlistStore.playlist.title }}
           </h1>
 
           <div class="flex justify-between items-end max-sm:hidden">

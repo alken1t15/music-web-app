@@ -1,30 +1,41 @@
 <script setup lang="ts">
 import { useUserStore } from "../stores/UserStore";
+import { useAuth } from "../composables/useAuth";
+import { watch, onUnmounted, ref } from "vue";
+import { useRouter } from "vue-router";
 
-const userStore = useUserStore();
+const isMobileSideBarUserMenu = ref(false);
 
-const logOutUser = () => {
-  userStore.logOut();
-  userStore.toggleUserFullMenu();
+const { clearToken, isAuthenticated } = useAuth();
+const router = useRouter();
+
+watch(isAuthenticated, (newValuue) => {
+  if (!newValuue) {
+    router.push("/auth/login");
+  }
+});
+
+onUnmounted(() => {
+  isMobileSideBarUserMenu.value = false;
+});
+
+const handleLogout = () => {
+  clearToken();
 };
-
 </script>
 <template>
   <transition name="slide-up">
     <div
-      v-if="userStore.isUserFullMenu"
+      v-if="isMobileSideBarUserMenu"
       class="fixed inset-0 bg-(--dark-theme-color-secondary) text-white p-4 z-999"
     >
       <div class="flex justify-end">
-        <i
-          @click="userStore.toggleUserFullMenu"
-          class="fa-solid fa-xmark fa-3x cursor-pointer"
-        ></i>
+        <i class="fa-solid fa-xmark fa-3x cursor-pointer"></i>
       </div>
 
       <nav class="cursor-pointer">
         <ul class="text-xl flex flex-col gap-2">
-          <li @click="logOutUser">Выйти из аккаунта</li>
+          <li @click="handleLogout">Выйти из аккаунта</li>
         </ul>
       </nav>
     </div>

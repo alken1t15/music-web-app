@@ -3,10 +3,10 @@ import { computed, ref } from "vue";
 import { getFile } from "../utils/getFile";
 import { usePlaylistStore } from "./PlaylistStore";
 import { type Track } from "../types/interfaces";
+import getErrorMessage from "../utils/getErrorMessage";
 
 export const usePlayerStore = defineStore("audioplayer", () => {
   const playlistStore = usePlaylistStore();
-
 
   // 🎶 Текущий трек (живёт сам по себе)
   const currentTrack = ref<Track | null>(null);
@@ -14,25 +14,9 @@ export const usePlayerStore = defineStore("audioplayer", () => {
 
   // 🔄 Состояние загрузки треков
   const loadingTracks = ref<Set<number>>(new Set());
-  console.log(loadingTracks.value);
+
   // Кэш для уже загруженных треков
   const audioCache = new Map<number, string>();
-
-  const setCurrentTrack = (track: Track) => {
-    currentTrack.value = track;
-    currentTrackId.value = track.id;
-  };
-
-  // 🗂️ Список треков из текущего плейлиста
-  const PLAYLIST_TRACKS = computed(() => playlistStore.getTracks);
-
-  // 🔢 Индекс текущего трека в текущем плейлисте (если есть)
-  const currentTrackIndex = computed<number | null>(() => {
-    if (!currentTrack.value) return null;
-    return PLAYLIST_TRACKS.value.findIndex(
-      (t) => t.id === currentTrack.value?.id
-    );
-  });
 
   // 🎧 HTMLAudioElement
   const audio = new Audio();
@@ -54,8 +38,8 @@ export const usePlayerStore = defineStore("audioplayer", () => {
   // Looping
   const isLooping = ref(false);
 
-  // IsFullPlayerBar
-  const isFullPlayerBar = ref(false);
+  // IsMobilePlayerBar
+  const isMobilePlayerBar = ref(false);
 
   // audio events
   audio.addEventListener("timeupdate", () => {
@@ -64,6 +48,22 @@ export const usePlayerStore = defineStore("audioplayer", () => {
 
   audio.addEventListener("loadedmetadata", () => {
     duration.value = audio.duration;
+  });
+
+  const setCurrentTrack = (track: Track) => {
+    currentTrack.value = track;
+    currentTrackId.value = track.id;
+  };
+
+  // 🗂️ Список треков из текущего плейлиста
+  const PLAYLIST_TRACKS = computed(() => playlistStore.getTracks);
+
+  // 🔢 Индекс текущего трека в текущем плейлисте (если есть)
+  const currentTrackIndex = computed<number | null>(() => {
+    if (!currentTrack.value) return null;
+    return PLAYLIST_TRACKS.value.findIndex(
+      (t) => t.id === currentTrack.value?.id,
+    );
   });
 
   // Audio controls
@@ -108,17 +108,20 @@ export const usePlayerStore = defineStore("audioplayer", () => {
 
   // ▶️ Запуск трека
   const playTrack = async (track: Track) => {
-    setCurrentTrack(track);
-
-    startTrackLoading(track.id);
-    pause();
     try {
-      const res = await getFile(`${track.audioUrl}`);
-      launchTrack(res);
+      const blobTrack = await getFile(`${track.audioUrl}`); //blob file
+      const fileTrack = URL.createObjectURL(blobTrack!);
+      setCurrentTrack(track);
+      
+      launchTrack(fileTrack);
+
+      
+    } catch (error: unknown) {
+      const errorMessage = getErrorMessage(error);
+      console.log(errorMessage);
     } finally {
       stopTrackLoading(track.id);
     }
-
   };
 
   // ◀️ Предыдущий трек
@@ -136,9 +139,17 @@ export const usePlayerStore = defineStore("audioplayer", () => {
   const nextTrack = () => {
     if (currentTrackIndex.value === null) return;
 
+    
     const nextIndex = currentTrackIndex.value + 1;
-    if (nextIndex < PLAYLIST_TRACKS.value.length) {
+   
+
+    const hasOwnTracks = PLAYLIST_TRACKS.value.some(
+      (track) => track.id === currentTrack.value?.id,
+    );
+
+    if (nextIndex < PLAYLIST_TRACKS.value.length && hasOwnTracks) {
       const next = PLAYLIST_TRACKS.value[nextIndex];
+      
       playTrack(next);
     }
   };
@@ -152,9 +163,10 @@ export const usePlayerStore = defineStore("audioplayer", () => {
   onEnded(() => {
     if (currentTrackIndex.value === null) return;
 
-    const isLast = currentTrackIndex.value === PLAYLIST_TRACKS.value.length - 1;
+    const isLastTrack =
+      currentTrackIndex.value === PLAYLIST_TRACKS.value.length - 1;
 
-    if (isLast) {
+    if (isLastTrack) {
       pause();
     } else {
       nextTrack();
@@ -186,8 +198,8 @@ export const usePlayerStore = defineStore("audioplayer", () => {
   };
 
   // togglePlayerBar
-  const toggleFullPlayerBar = () => {
-    isFullPlayerBar.value = !isFullPlayerBar.value;
+  const toggleMobilePlayerBar = () => {
+    isMobilePlayerBar.value = !isMobilePlayerBar.value;
   };
 
   return {
@@ -205,7 +217,7 @@ export const usePlayerStore = defineStore("audioplayer", () => {
     wasPlayingBefore,
     isMuted,
     PLAYLIST_TRACKS,
-    isFullPlayerBar,
+    isMobilePlayerBar,
     audioCache,
     loadingTracks,
 
@@ -220,7 +232,7 @@ export const usePlayerStore = defineStore("audioplayer", () => {
     toggleLooping,
     prevTrack,
     nextTrack,
-    toggleFullPlayerBar,
+    toggleMobilePlayerBar,
     isTrackLoading,
     startTrackLoading,
     stopTrackLoading,

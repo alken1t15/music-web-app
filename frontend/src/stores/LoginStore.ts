@@ -3,8 +3,8 @@ import { ref } from "vue";
 import api from "../services/apiInstance";
 import { useAuth } from "../composables/useAuth";
 import { useToast } from "../composables/useToast";
-import getErrorMessage from "../utils/errorMessage";
-import { isApiErrorResponse } from "../types/types";
+import getErrorMessage from "../utils/getErrorMessage";
+// import { isApiErrorResponse } from "../types/types";
 
 export const useLoginStore = defineStore("login", () => {
   const userEmail = ref("");
@@ -33,28 +33,9 @@ export const useLoginStore = defineStore("login", () => {
         resetFormLoginData();
         return true;
       }
-
     } catch (error: unknown) {
-      
-      let _message: string;
-
-      if (isApiErrorResponse(error)) {
-        
-        if (error.response.status === 403) {
-          _message = "Email или пароль были введены не правильно";
-          errorMessage(_message);
-        } else if (error.response.status === 401) {
-          _message =
-            "Неавторизованный: для доступа к этому ресурсу требуется полная аутентификация";
-          errorMessage(_message);
-        } else {
-          _message = getErrorMessage(error.response.data) || "Ошибка сервера";
-          errorMessage(_message);
-        }
-      } else {
-        _message = getErrorMessage(error);
-        errorMessage(_message);
-      }
+      const errorMessage = getErrorMessage(error);
+      console.log(errorMessage);
       return false;
     }
   };

@@ -1,17 +1,16 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { type Track } from "../types/interfaces";
 import { usePlayerStore } from "../stores/PlayerStore";
 import { useModalStore } from "../stores/ModalStore";
 
 import DropDownLayout from "../layouts/DropDownLayout.vue";
 import { useGetCoverImage } from "../composables/usegetImageCover";
-import { useLoading } from "../composables/useLoading";
+import getErrorMessage from "../utils/getErrorMessage";
 
 const player = usePlayerStore();
 const modalStore = useModalStore();
-const { coverImage, getCoverImage } = useGetCoverImage();
-const { startLoading, stopLoading } = useLoading();
+const { coverImage, getCoverImage, cleanUp } = useGetCoverImage();
 
 const props = defineProps<{
   item: Track;
@@ -47,16 +46,8 @@ const formattedTime = computed(() => {
   return `${_minutes}:${_seconds.toString().padStart(2, "0")}`;
 });
 
-const handlePlayTrack = async () => {
-  if (player.currentTrackId === id) {
-    player.togglePlayingTrack();
-  }
-  try {
-    startLoading();
-    await player.playTrack(props.item);
-  } finally {
-    stopLoading();
-  }
+const handlePlayTrack = () => {
+  player.playTrack(props.item);
 };
 
 const handleGetImageCover = () => {
@@ -64,6 +55,10 @@ const handleGetImageCover = () => {
 };
 
 onMounted(handleGetImageCover);
+
+onUnmounted(() => {
+  cleanUp();
+});
 </script>
 
 <template>
@@ -109,6 +104,7 @@ onMounted(handleGetImageCover);
 
       <figcaption class="text-sm min-w-0 flex-1 overflow-hidden">
         <p class="font-medium truncate">{{ title }}</p>
+        <p>{{ id }}</p>
       </figcaption>
     </figure>
 
