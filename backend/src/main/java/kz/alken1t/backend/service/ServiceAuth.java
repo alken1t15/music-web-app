@@ -4,6 +4,7 @@ import jakarta.annotation.Resource;
 import kz.alken1t.backend.dto.UserRegisterDTO;
 import kz.alken1t.backend.entity.Playlists;
 import kz.alken1t.backend.entity.User;
+import kz.alken1t.backend.exception.ErrorRegistration;
 import kz.alken1t.backend.repository.RepositoryPlaylist;
 import kz.alken1t.backend.repository.RepositoryUser;
 import org.slf4j.Logger;
@@ -32,12 +33,12 @@ public class ServiceAuth {
         User userIsHave = repositoryUser.findByEmail(userAuthDTO.getEmail()).orElse(null);
         if (userIsHave != null) {
             LOGGER.warn("Попытка регистрации нового пользователя с занятым email {}", userAuthDTO.getEmail());
-            return ResponseEntity.status(HttpStatus.CONFLICT).body("Такой email уже занят");
+            throw new ErrorRegistration("Такой email уже занят","email");
         }
         userIsHave = repositoryUser.findByUsername(userAuthDTO.getUsername()).orElse(null);
         if (userIsHave != null) {
             LOGGER.warn("Попытка регистрации нового пользователя с занятым username {}", userAuthDTO.getUsername());
-            return ResponseEntity.status(HttpStatus.CONFLICT).body("Такой username уже занят");
+            throw new ErrorRegistration("Такой username уже занят","username");
         }
         User user = new User(userAuthDTO.getUsername(), userAuthDTO.getPassword(), "user", userAuthDTO.getEmail(), userAuthDTO.getBirthdate(), userAuthDTO.getCountry(),"favorite.png");
         user.setCreatedAt(LocalDate.now());
