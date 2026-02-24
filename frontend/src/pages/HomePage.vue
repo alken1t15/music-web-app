@@ -27,7 +27,7 @@ onUnmounted(() => {
     <SideBar />
 
     <main
-      class="main__content scrollbar-custom shadow-xl py-4 px-4 rounded-sm bg-(--dark-theme-color-third) text-white"
+      class="main__content scrollbar-custom shadow-xl py-4 px-4 rounded-sm bg-(--dark-theme-primary-bg) text-white"
     >
       <router-view></router-view>
     </main>
@@ -39,15 +39,13 @@ onUnmounted(() => {
     />
   </div>
 
-  <!-- <Loader v-else /> -->
-
   <ModalCreatingPlaylist
     v-if="modalStore.activeModal === 'ModalCreatingPlaylist'"
   />
   <ModalEditingPlaylist
     v-if="modalStore.activeModal === 'ModalEditingPlaylist'"
   />
-  <!-- <ModalAddingTrack v-if="modalStore.activeModal === 'ModalAddingTrack'" /> -->
+
   <ModalAddTrackToPlaylist
     v-if="modalStore.activeModal === 'ModalAddTrackToPlaylist'"
   ></ModalAddTrackToPlaylist>
@@ -56,8 +54,8 @@ onUnmounted(() => {
 <style scoped lang="scss">
 .home__inner {
   display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: 1fr auto;
+  grid-template-columns: 1fr 9fr;
+  grid-template-rows: 9fr 1fr;
   grid-template-areas:
     "sidebar content"
     "sidebar player";
@@ -67,7 +65,6 @@ onUnmounted(() => {
   padding-inline-end: 0.75rem;
   padding-block-start: 0.75rem;
   padding-block-end: 0.75rem;
-  color: #fff;
 
   height: 100vh;
 
@@ -127,8 +124,5 @@ onUnmounted(() => {
   transform: translateY(100%);
 }
 
-.scrollbar-custom {
-  scrollbar-width: thin;
-  scrollbar-color: #333 var(--dark-theme-color-third);
-}
+
 </style>

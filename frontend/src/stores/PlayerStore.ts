@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { getFile } from "../utils/getFile";
 import { usePlaylistStore } from "./PlaylistStore";
 import { type Track } from "../types/interfaces";
@@ -27,7 +27,8 @@ export const usePlayerStore = defineStore("audioplayer", () => {
   const isSeeking = ref(false);
 
   // Volume
-  const volume = ref(0.1);
+  const savedVolume = localStorage.getItem("audioVolume");
+  const volume = ref(savedVolume ? parseFloat(savedVolume) : 0.3);
   const previousVolume = ref<number | null>(null);
   const isMuted = ref(false);
 
@@ -101,9 +102,11 @@ export const usePlayerStore = defineStore("audioplayer", () => {
   };
 
   const launchTrack = (src: string) => {
-    setSrc(src);
     audio.volume = volume.value;
+    setSrc(src);
     play();
+    console.log("volume: ", volume.value);
+    console.log("audio.volume: ", audio.volume);
   };
 
   // ▶️ Запуск трека
@@ -112,10 +115,8 @@ export const usePlayerStore = defineStore("audioplayer", () => {
       const blobTrack = await getFile(`${track.audioUrl}`); //blob file
       const fileTrack = URL.createObjectURL(blobTrack!);
       setCurrentTrack(track);
-      
-      launchTrack(fileTrack);
 
-      
+      launchTrack(fileTrack);
     } catch (error: unknown) {
       const errorMessage = getErrorMessage(error);
       console.log(errorMessage);
@@ -139,9 +140,7 @@ export const usePlayerStore = defineStore("audioplayer", () => {
   const nextTrack = () => {
     if (currentTrackIndex.value === null) return;
 
-    
     const nextIndex = currentTrackIndex.value + 1;
-   
 
     const hasOwnTracks = PLAYLIST_TRACKS.value.some(
       (track) => track.id === currentTrack.value?.id,
@@ -149,7 +148,7 @@ export const usePlayerStore = defineStore("audioplayer", () => {
 
     if (nextIndex < PLAYLIST_TRACKS.value.length && hasOwnTracks) {
       const next = PLAYLIST_TRACKS.value[nextIndex];
-      
+
       playTrack(next);
     }
   };
@@ -175,8 +174,10 @@ export const usePlayerStore = defineStore("audioplayer", () => {
 
   // 🔊 Volume
   const setVolume = (value: number) => {
+    localStorage.setItem("audioVolume", value.toString());
     volume.value = value;
     audio.volume = value;
+
     if (volume.value === 0) isMuted.value = true;
   };
 
@@ -201,6 +202,10 @@ export const usePlayerStore = defineStore("audioplayer", () => {
   const toggleMobilePlayerBar = () => {
     isMobilePlayerBar.value = !isMobilePlayerBar.value;
   };
+
+  watch(volume, (newValue) => {
+    console.log("volume changed: ", newValue);
+  });
 
   return {
     // state

@@ -3,62 +3,123 @@ import { RouterLink } from "vue-router";
 import MobileUserMenu from "./MobileUserMenu.vue";
 import DropDownSideBar from "./DropDownSideBar.vue";
 import { usePlayerStore } from "../stores/PlayerStore";
+import { useUserStore } from "../stores/UserStore";
 import { ref } from "vue";
+import getIcon from "../utils/getIcon";
+import { useDropDown } from "../composables/useDropDown";
 
 const playerStore = usePlayerStore();
-const isOpenDropDown = ref(false);
+const userStore = useUserStore();
+const {isDropDownOpen, toggleDropDown} = useDropDown();
 
-const toggleDropDown = () => {
-  isOpenDropDown.value = !isOpenDropDown.value;
-};
+
+
+const navItems = [
+  {
+    name: "Главная",
+    to: "/",
+    icon: "home",
+  },
+  {
+    name: "Коллекция",
+    to: "/collection",
+    icon: "collection",
+  },
+];
 </script>
 
 <template>
-  <aside
-    class="w-24 py-4 bg-(--dark-theme-color-third) text-(--dark-theme-color-gray) sidebar max-md:w-full max-md:p-2"
-  >
-    <div
-      class="flex flex-col items-center justify-center h-full max-md:flex-row max-md:gap-6"
-    >
-      <!-- Лого и верхние ссылки -->
-      <div class="flex flex-col flex-1 gap-6 max-md:flex-0 max-md:flex-row">
-        <RouterLink
-          to="/"
-          class="cursor-pointer transition-colors duration-300 ease-in text-gray-400 self-center flex justify-center items-center sm:w-10 sm:h-10 md:w-8 md:h-8"
-          exact-active-class="text-white"
-          title="Домашняя страница"
+  <aside class="sidebar max-md:w-full max-md:p-2 h-full flex flex-col">
+    <RouterLink to="/">
+      <div class="mt-7.5 flex justify-center items-center">
+        <svg
+          width="48px"
+          height="48px"
+          viewBox="0 0 1024 1024"
+          class="icon"
+          version="1.1"
+          xmlns="http://www.w3.org/2000/svg"
         >
-          <i class="fa-solid fa-house-chimney-window fa-lg"></i>
-        </RouterLink>
-
-        <RouterLink
-          to="/collection"
-          class="cursor-pointer transition-colors duration-300 ease-in text-gray-400 self-center w-8 h-8 flex justify-center items-center sm:w-10 sm:h-10"
-          exact-active-class="text-white"
-          title="Коллекция треков"
-        >
-          <i class="fa-solid fa-music fa-lg"></i>
-        </RouterLink>
+          <path
+            d="M512 524.8m-396.8 0a396.8 396.8 0 1 0 793.6 0 396.8 396.8 0 1 0-793.6 0Z"
+            fill="#1DB954"
+          />
+          <path
+            d="M512 934.4C286.72 934.4 102.4 750.08 102.4 524.8S286.72 115.2 512 115.2s409.6 184.32 409.6 409.6-184.32 409.6-409.6 409.6z m0-793.6c-211.2 0-384 172.8-384 384s172.8 384 384 384 384-172.8 384-384-172.8-384-384-384z"
+            fill="#231C1C"
+          />
+          <path
+            d="M512 524.8m-142.08 0a142.08 142.08 0 1 0 284.16 0 142.08 142.08 0 1 0-284.16 0Z"
+            fill="#221711"
+          />
+          <path
+            d="M512 679.68c-85.76 0-154.88-69.12-154.88-154.88S426.24 369.92 512 369.92 666.88 439.04 666.88 524.8 597.76 679.68 512 679.68z m0-284.16c-71.68 0-129.28 57.6-129.28 129.28S440.32 654.08 512 654.08 641.28 596.48 641.28 524.8 583.68 395.52 512 395.52z"
+            fill="#231C1C"
+          />
+          <path
+            d="M512 524.8m-64 0a64 64 0 1 0 128 0 64 64 0 1 0-128 0Z"
+            fill="#231C1C"
+          />
+          <path
+            d="M512 601.6c-42.24 0-76.8-34.56-76.8-76.8s34.56-76.8 76.8-76.8 76.8 34.56 76.8 76.8-34.56 76.8-76.8 76.8z m0-128c-28.16 0-51.2 23.04-51.2 51.2s23.04 51.2 51.2 51.2 51.2-23.04 51.2-51.2-23.04-51.2-51.2-51.2zM512 764.16c-7.68 0-12.8-5.12-12.8-12.8s5.12-12.8 12.8-12.8c117.76 0 213.76-96 213.76-213.76 0-7.68 5.12-12.8 12.8-12.8s12.8 5.12 12.8 12.8c0 131.84-107.52 239.36-239.36 239.36z"
+            fill="#231C1C"
+          />
+          <path
+            d="M285.44 537.6c-7.68 0-12.8-5.12-12.8-12.8 0-131.84 107.52-239.36 239.36-239.36 7.68 0 12.8 5.12 12.8 12.8s-5.12 12.8-12.8 12.8c-117.76 0-213.76 96-213.76 213.76 0 7.68-5.12 12.8-12.8 12.8z"
+            fill="#231C1C"
+          />
+          <path
+            d="M217.6 537.6c-7.68 0-12.8-5.12-12.8-12.8 0-168.96 138.24-307.2 307.2-307.2 7.68 0 12.8 5.12 12.8 12.8s-5.12 12.8-12.8 12.8c-154.88 0-281.6 126.72-281.6 281.6 0 7.68-5.12 12.8-12.8 12.8z"
+            fill="#231C1C"
+          />
+          <path
+            d="M512 832c-7.68 0-12.8-5.12-12.8-12.8s5.12-12.8 12.8-12.8c154.88 0 281.6-126.72 281.6-281.6 0-7.68 5.12-12.8 12.8-12.8s12.8 5.12 12.8 12.8c0 168.96-138.24 307.2-307.2 307.2z"
+            fill="#231C1C"
+          />
+        </svg>
       </div>
+    </RouterLink>
+
+    <div class="flex flex-col flex-1">
+      <nav class="mt-4 flex-1">
+        <ul class="flex flex-col gap-y-3">
+          <li class="py-1 px-5" v-for="item in navItems">
+            <RouterLink
+              :to="item.to"
+              class="flex gap-2 items-center text-[var(--dark-theme-third)] hover:text-white transition-colors duration-300"
+              exact-active-class="text-white"
+            >
+              <component :is="getIcon(item.icon)" class="w-6 h-6"></component>
+              <span>{{ item.name }}</span>
+            </RouterLink>
+          </li>
+        </ul>
+      </nav>
 
       <div class="relative">
         <div
-          class="rounded-full w-8 h-8 transition-transform duration-500 ease-in-out flex justify-center items-center hover:scale-120 hover:text-white"
-          :class="[
-            isOpenDropDown ? ' text-white' : ''
-          ]"
+          class="inline-flex gap-2 cursor-pointer items-center"
           @click="toggleDropDown"
         >
-          <i class="fa-solid fa-user fa-lg"></i>
+          <div>
+            <img
+              class="w-10 h-10 rounded-full object-cover"
+              src="https://stevivor.com/wp-content/uploads/2014/12/Ciri_final_1418728892-scaled.webp"
+            />
+          </div>
+
+          <p>{{ userStore.currentUser?.name }}</p>
         </div>
 
         <div class="max-md:hidden">
-          <DropDownSideBar v-model:open="isOpenDropDown" />
+          <DropDownSideBar v-model:open="isDropDownOpen" />
         </div>
 
         <MobileUserMenu class="md:hidden" />
       </div>
     </div>
+
+   
   </aside>
 </template>
 
@@ -92,4 +153,12 @@ const toggleDropDown = () => {
   opacity: 0;
   transform: translateY(100%);
 }
+
+// .icon{
+//   color: #646464;
+// }
+
+// .icon:hover{
+//   color: #f3f3f3;
+// }
 </style>

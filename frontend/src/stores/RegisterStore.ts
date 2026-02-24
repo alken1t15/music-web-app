@@ -16,8 +16,8 @@ export const useRegisterStore = defineStore("register", () => {
   const birthdate = ref("");
   const country = ref("");
 
-  const errors = ref<Record<string, string>>({});
-  const serverErrors = ref("");
+  // const errors = ref<Record<string, string>>({});
+  // const serverErrors = ref("");
 
   const resetFormRegisterData = () => {
     userEmail.value = "";
@@ -42,15 +42,15 @@ export const useRegisterStore = defineStore("register", () => {
       const response = await api.post("/register", formData);
       if (response.status === 200) {
         success("Аккаунт успешно создан");
-        serverErrors.value = "";
+        // serverErrors.value = "";
         resetFormRegisterData();
         return true;
       }
     } catch (error: unknown) {
       const errorMessage = getErrorMessage(error);
       console.log(errorMessage);
+      toastErrorMessage(errorMessage.message);
 
-      // let message = getErrorMessage(error);
       // serverErrors.value = message;
       // toastErrorMessage(message);
       return false;
@@ -63,7 +63,7 @@ export const useRegisterStore = defineStore("register", () => {
     username,
     birthdate,
     country,
-    serverErrors,
+    // serverErrors,
     registerUser,
   };
 });

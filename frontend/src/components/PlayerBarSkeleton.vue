@@ -8,7 +8,7 @@ import AnimatedPlaceholder from "./AnimatedPlaceholder.vue";
     aria-label="Audio player bar loading"
   >
     <div
-      class="grid grid-cols-[1fr_3fr_1fr] max-md:flex max-md:flex-row max-md:gap-2"
+      class="grid grid-cols-[2fr_3fr_2fr] max-md:flex max-md:flex-row max-md:gap-2"
     >
       <!-- Скелетон для трека -->
       <div class="flex items-center gap-3 min-w-0 max-md:flex-1">

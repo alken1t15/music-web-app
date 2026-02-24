@@ -70,7 +70,7 @@ const handleAddTrackToPlaylist = () => {
 <template>
   <ModalLayout>
     <template #header>
-      <h3 class="text-xl font-semibold text-gray-900">
+      <h3 class="text-xl font-semibold ">
         Загрузка трека в плейлист
       </h3>
 
@@ -140,7 +140,7 @@ const handleAddTrackToPlaylist = () => {
               <input
                 v-if="fileTrack"
                 type="text"
-                class="rounded w-full block py-1.5 px-2 ring-1 ring-inset ring-gray-400 focus:text-gray-800"
+                class="rounded w-full block py-1.5 px-2 ring-1 ring-inset ring-gray-400 "
                 placeholder="Название Трека"
                 v-model="titleTrack"
               />

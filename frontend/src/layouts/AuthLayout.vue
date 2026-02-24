@@ -1,11 +1,21 @@
-<template>
-  <div class="flex justify-center items-center">
-    <div
-      class="py-6 px-8 bg-(--dark-theme-color-third) text-white shadow-xl rounded-lg min-w-md"
-    >
-      <div class="flex flex-col h-full select-none">
+<!-- <template>
+  <div class="flex justify-center px-4 py-12 min-h-screen">
+    <div class="p-8 rounded-2xl max-w-md bg-(--dark-theme-primary-bg) w-full">
+      <div class="flex flex-col">
         <slot></slot>
       </div>
+    </div>
+  </div>
+</template> -->
+
+<template>
+  <div
+    class="min-h-[100svh] flex flex-col justify-center items-center bg-(--dark-theme-primary) w-full max-w-2xl"
+  >
+    <div
+      class="w-full max-w-2xl mx-auto bg-(--dark-theme-primary-bg) rounded-2xl p-8"
+    >
+      <slot />
     </div>
   </div>
 </template>

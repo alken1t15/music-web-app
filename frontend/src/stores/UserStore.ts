@@ -2,7 +2,7 @@ import { defineStore } from "pinia";
 import api from "../services/apiInstance";
 import { type RegisterUser, type User } from "../types/interfaces";
 import { ref } from "vue";
-import { useLoading } from "../composables/useLoading";
+import { useLoadingStore } from "./LoadingStore";
 import getErrorMessage from "../utils/getErrorMessage";
 import { useAuth } from "../composables/useAuth";
 
@@ -11,7 +11,7 @@ export const useUserStore = defineStore(
   () => {
     const currentUser = ref<User | null>(null);
     const userData = ref<RegisterUser | null>(null);
-    const { startLoading, stopLoading } = useLoading();
+    const loadingStore = useLoadingStore();
     // const { error: errorMessage } = useToast();
     // const errors = ref<Record<string, string>>({});
 
@@ -28,7 +28,7 @@ export const useUserStore = defineStore(
             Authorization: `Bearer ${token.value}`,
           },
         });
-        
+
         userData.value = data;
       } catch (error: unknown) {
         const errorMessage = getErrorMessage(error);
@@ -39,7 +39,7 @@ export const useUserStore = defineStore(
     };
 
     const fetchCurrentUser = async () => {
-      startLoading();
+      loadingStore.startLoading();
       try {
         if (!token.value) return;
 
@@ -49,7 +49,6 @@ export const useUserStore = defineStore(
           },
         });
 
-       
         currentUser.value = data;
       } catch (error: unknown) {
         const errorMessage = getErrorMessage(error);
@@ -58,7 +57,8 @@ export const useUserStore = defineStore(
         // _message = getErrorMessage(error);
         // errorMessage(_message);
       } finally {
-        stopLoading();
+        console.log('fetchCurrentUser: done')
+        loadingStore.stopLoading();
       }
     };
 

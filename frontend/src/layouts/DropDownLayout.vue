@@ -1,12 +1,17 @@
 <script setup lang="ts">
-// import type { PropType } from "vue";
+import { Transition } from "vue";
 
 interface DropDownLayoutProps {
   isVisible: boolean;
+  size?: "sm" | "md";
   position: "top" | "bottom" | "left" | "right" | "topRight" | "bottomRight";
 }
 
-const { position = "bottom" } = defineProps<DropDownLayoutProps>();
+const props = withDefaults(defineProps<DropDownLayoutProps>(), {
+  position: "bottom",
+  isVisible: false,
+  size: "md",
+});
 
 const positionClasses: Record<string, string> = {
   top: "bottom-full mb-2",
@@ -16,22 +21,45 @@ const positionClasses: Record<string, string> = {
   topRight: "bottom-full right-0 mb-2",
   bottomRight: "top-full right-0 mt-4",
 };
+
+const sizeMap = {
+  sm: {
+    width: "w-40 p-1 text-sm",
+  },
+  md: {
+    width: "w-60 p-2 text-sm",
+  },
+  lg: {
+    width: "w-80 p-3 text-base",
+  },
+};
 </script>
 
 <template>
-  <div
-    id="dropdown"
-    class="absolute z-1 divide-gray-100 rounded-lg shadow-sm w-60 bg-gray-700 cursor-pointer"
-    :class="positionClasses[position]"
-    v-if="isVisible"
-  >
-    <slot name="top-content"></slot>
-    <ul
-      class="text-sm text-gray-700 dark:text-gray-200 flex flex-col"
-      aria-labelledby="dropdownDefaultButton"
+  <Transition name="fade">
+    <div
+      id="dropdown"
+      class="absolute z-1 rounded-lg bg-(--dark-theme-secondary) cursor-pointer"
+      :class="[sizeMap[props.size].width, positionClasses[position]]"
+      v-if="isVisible"
     >
-      <slot name="base"></slot>
-    </ul>
-    <slot name="bottom-content"></slot>
-  </div>
+      <slot name="top-content"></slot>
+      <ul class="flex flex-col" aria-labelledby="dropdownDefaultButton">
+        <slot name="base"></slot>
+      </ul>
+      <slot name="bottom-content"></slot>
+    </div>
+  </Transition>
 </template>
+
+<style scoped>
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+</style>

@@ -35,8 +35,8 @@ const getErrorMessage = (error: unknown): ResponseApiError => {
     }
 
     const { data, status } = error.response as {
-      status: number;
       data: BackendDataErrorResponse;
+      status: number;
     };
 
     if (status === 400 && Array.isArray(data.violations)) {
@@ -58,6 +58,11 @@ const getErrorMessage = (error: unknown): ResponseApiError => {
     } else if (status === 404) {
       return {
         message: data.error ?? "Not Found",
+        status,
+      };
+    } else if (status === 409) {
+      return {
+        message: (error.response?.data as string) ?? "Conflict",
         status,
       };
     }

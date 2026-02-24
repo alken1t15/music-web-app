@@ -7,51 +7,52 @@ import { useModalStore } from "../stores/ModalStore";
 import DropDownLayout from "../layouts/DropDownLayout.vue";
 import { useGetCoverImage } from "../composables/usegetImageCover";
 import getErrorMessage from "../utils/getErrorMessage";
+import getIcon from "../utils/getIcon";
 
 const player = usePlayerStore();
-const modalStore = useModalStore();
+// const modalStore = useModalStore();
 const { coverImage, getCoverImage, cleanUp } = useGetCoverImage();
 
-const props = defineProps<{
-  item: Track;
-  index: number;
+const { track } = defineProps<{
+  track: Track;
 }>();
 
-const { durationSec, title, coverUrl, id } = props.item;
+// const isOpenDropDown = ref(false);
+// const isSubDropDown = ref(false);
 
-const isHoveredIndex = ref<number | null>(null);
+// const toggleDropDown = () => {
+//   isOpenDropDown.value = !isOpenDropDown.value;
+//   isSubDropDown.value = false;
+// };
 
-const isOpenDropDown = ref(false);
-const isSubDropDown = ref(false);
+// const toggleSubDropDown = () => {
+//   isSubDropDown.value = !isSubDropDown.value;
+// };
 
-const toggleDropDown = () => {
-  isOpenDropDown.value = !isOpenDropDown.value;
-  isSubDropDown.value = false;
-};
-
-const toggleSubDropDown = () => {
-  isSubDropDown.value = !isSubDropDown.value;
-};
-
-const handleOpenModal = () => {
-  modalStore.openModal("ModalCreatingPlaylist");
-  isOpenDropDown.value = false;
-  isSubDropDown.value = false;
-};
+// const handleOpenModal = () => {
+//   modalStore.openModal("ModalCreatingPlaylist");
+//   isOpenDropDown.value = false;
+//   isSubDropDown.value = false;
+// };
 
 const formattedTime = computed(() => {
-  const _minutes = Math.floor(durationSec / 60);
-  const _seconds = durationSec % 60;
+  const _minutes = Math.floor(track.durationSec / 60);
+  const _seconds = track.durationSec % 60;
 
   return `${_minutes}:${_seconds.toString().padStart(2, "0")}`;
 });
 
 const handlePlayTrack = () => {
-  player.playTrack(props.item);
+  if (player.currentTrackId === track.id) {
+    player.togglePlayingTrack();
+    return;
+  }
+
+  player.playTrack(track);
 };
 
 const handleGetImageCover = () => {
-  getCoverImage(coverUrl);
+  getCoverImage(track.coverUrl);
 };
 
 onMounted(handleGetImageCover);
@@ -63,20 +64,14 @@ onUnmounted(() => {
 
 <template>
   <div
-    @mouseenter="isHoveredIndex = index"
-    @mouseleave="isHoveredIndex = null"
     @click="handlePlayTrack"
-    class="flex justify-between items-center rounded-sm p-4 duration-300 easy-in cursor-pointer hover:bg-(--dark-theme-color-secondary) hover:text-gray-200 playlist__item min-w-0"
-    :class="{
-      activeTrack: id === player.currentTrackId,
-    }"
+    class="flex justify-between items-center rounded-lg py-2.5 px-3 transition-colors duration-600 easy-in-out cursor-pointer hover:bg-(--dark-theme-secondary) hover:text-gray-200 playlist__item min-w-0"
   >
     <figure class="flex gap-x-4 items-center min-w-0 overflow-hidden">
       <div class="w-10 h-10 flex justify-center items-center flex-shrink-0">
-        <div v-if="player.currentTrackId === id">
-          <div class="loading-wave">
+        <div v-if="player.currentTrackId === track.id">
+          <div class="loading-wave" v-if="player.isPlaying">
             <div
-              v-if="player.isPlaying"
               v-for="elem in 4"
               :key="elem"
               class="loading-bar"
@@ -84,44 +79,54 @@ onUnmounted(() => {
                 playing: player.isPlaying,
               }"
             ></div>
-
-            <div v-else>
-              <i class="fa-solid fa-play"></i>
-            </div>
           </div>
+
+          <button
+            class="bg-(--dark-theme-secondary) p-2.5 rounded-full flex justify-center items-center"
+            v-else
+          >
+            <component
+              class="text-(--dark-theme-fifth) w-5 h-5"
+              :is="getIcon('play')"
+            ></component>
+          </button>
         </div>
 
         <div v-else>
-          <i class="fa-solid fa-play"></i>
+          <button>
+            <component
+              class="text-(--dark-theme-fifth) w-5 h-5"
+              :is="getIcon('play')"
+            ></component>
+          </button>
         </div>
       </div>
 
-      <img
-        class="w-10 h-10 rounded object-cover flex-shrink-0"
-        :src="coverImage ? coverImage : '/favorite.jpg'"
-        alt="cover"
-      />
+      <div>
+        <img
+          class="w-10 h-10 rounded object-cover flex-shrink-0"
+          :src="coverImage ? coverImage : '/favorite.jpg'"
+          alt="cover"
+        />
+      </div>
 
       <figcaption class="text-sm min-w-0 flex-1 overflow-hidden">
-        <p class="font-medium truncate">{{ title }}</p>
-        <p>{{ id }}</p>
+        <p class="font-bold truncate">{{ track.title }}</p>
+        <p class="text-sm font-medium text-(--dark-theme-forth)">Author</p>
       </figcaption>
     </figure>
 
     <div
-      class="flex justify-between items-center gap-x-8 min-w-[75px] ml-2 flex-shrink-0 max-md:hidden"
+      class="flex justify-between items-center gap-x-4 flex-shrink-0 max-md:hidden"
     >
-      <div>
-        <p>{{ formattedTime }}</p>
-      </div>
+      <component
+        :is="getIcon('heart')"
+        class="w-5 h-5 text-(--dark-theme-forth) transition-colors duration-300 ease-in hover:text-red-400"
+      ></component>
 
-      <div>
-        <i
-          class="fa-solid fa-heart fa-lg transition-colors duration-300 ease-in text-gray-400 hover:text-red-400"
-        ></i>
-      </div>
+      <p>{{ formattedTime }}</p>
 
-      <div @click.stop="toggleDropDown" class="relative w-6 text-center">
+      <!-- <div @click.stop="toggleDropDown" class="relative w-6 text-center">
         <i class="fa-solid fa-ellipsis-vertical"></i>
 
         <div class="text-left">
@@ -178,7 +183,7 @@ onUnmounted(() => {
             </template>
           </DropDownLayout>
         </div>
-      </div>
+      </div> -->
     </div>
 
     <div class="md:hidden ml-2">
@@ -189,7 +194,7 @@ onUnmounted(() => {
 
 <style scoped>
 .activeTrack {
-  background-color: var(--dark-theme-color-fifth);
+  background-color: var(--dark-theme-sixth);
   color: aliceblue;
 }
 

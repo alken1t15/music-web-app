@@ -2,27 +2,30 @@ import { ref } from "vue";
 import { type MediaPoster } from "../types/interfaces";
 import { getFile } from "../utils/getFile";
 import getErrorMessage from "../utils/getErrorMessage";
+import { useLoading } from "./useLoading";
+import { useLoadingStore } from "../stores/LoadingStore";
 
 export const usePosters = () => {
   const isLoading = ref(false);
   const posters = ref<Record<number, string>>({});
   const blobUrls = new Set<string>();
 
+  const loadingStore = useLoadingStore();
+
   const loadPosters = async (items: MediaPoster[]) => {
     if (!items.length) return;
 
-    isLoading.value = true;
+    // isLoading.value = true;
+    loadingStore.startLoading();
     try {
       const promises = items.map(async (item) => {
         try {
           const blob = await getFile(item.coverUrl);
           const blobUrl = URL.createObjectURL(blob as Blob);
-          
 
           if (posters.value[item.id]) {
             blobUrls.delete(posters.value[item.id]);
             URL.revokeObjectURL(posters.value[item.id]);
-            
           }
 
           blobUrls.add(blobUrl);
@@ -41,6 +44,9 @@ export const usePosters = () => {
       console.log(errorMessage);
     } finally {
       isLoading.value = false;
+      console.log("useSetPosters done");
+      // stopLoading();
+      loadingStore.stopLoading();
     }
   };
 
@@ -50,7 +56,6 @@ export const usePosters = () => {
     });
     blobUrls.clear();
     posters.value = {};
-
   };
 
   return {

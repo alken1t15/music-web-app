@@ -1,11 +1,7 @@
 <template>
   <MediaCollectionListLayout>
     <BtnCreatingPlaylist />
-
-    <MediaCardSkeleton v-if="isLoading" />
-
     <MediaCard
-      v-else
       v-for="pl in visibleItems"
       :key="pl.id"
       :item="pl"
@@ -28,7 +24,7 @@ const props = defineProps<{
   limit?: number;
 }>();
 
-const { posters, loadPosters, isLoading, cleanUp  } = usePosters();
+const { posters, loadPosters, cleanUp } = usePosters();
 
 const visibleItems = computed(() => {
   if (!props.items) return [];
@@ -40,5 +36,5 @@ const visibleItems = computed(() => {
 onMounted(async () => await loadPosters(props.items));
 watch(() => props.items, loadPosters);
 
-onUnmounted(() => cleanUp())
+onUnmounted(() => cleanUp());
 </script>
