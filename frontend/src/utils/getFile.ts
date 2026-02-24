@@ -4,7 +4,7 @@ import getErrorMessage from "./getErrorMessage";
 
 const { token } = useAuth();
 
-export const getFile = async (filename: string): Promise<Blob | undefined> => {
+export const getFile = async (filename: string): Promise<Blob> => {
   try {
     const { data } = await api.get<Blob>(`/file/get/${filename}`, {
       headers: {
@@ -12,9 +12,15 @@ export const getFile = async (filename: string): Promise<Blob | undefined> => {
       },
       responseType: "blob",
     });
+
+    if (!(data instanceof Blob)) {
+      throw new Error("Data is not a Blob");
+    }
+
     return data;
   } catch (error: unknown) {
     const errorMessage = getErrorMessage(error);
     console.log(errorMessage);
+    throw error;  
   }
 };

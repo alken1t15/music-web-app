@@ -26,6 +26,7 @@ export const useFileImage = () => {
 
   const resetOnFileImageChange = () => {
     previewImage.value = null;
+    file.value = null;
   };
 
   return {

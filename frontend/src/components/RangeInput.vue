@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { usePlayerStore } from '../stores/PlayerStore';
+import { usePlayerStore } from "../stores/PlayerStore";
 
 const playerStore = usePlayerStore();
 
@@ -29,7 +29,6 @@ const toggleSeek = (isSeeking: boolean) => {
     }
   }
 };
-
 </script>
 
 <template>
@@ -61,8 +60,8 @@ const toggleSeek = (isSeeking: boolean) => {
   border-radius: 10px;
   background: linear-gradient(
     to right,
-    #fff var(--progress),
-    /* от начала */ #ababab var(--progress) /* дальше (не проиграно)*/
+    #f3f3f3 var(--progress),
+    /* от начала */ #3c3c3c var(--progress) /* дальше (не проиграно)*/
   );
   cursor: pointer;
   transition: background 0.2s ease;
@@ -71,11 +70,11 @@ const toggleSeek = (isSeeking: boolean) => {
 /* thumb — кружочек */
 .level::-webkit-slider-thumb {
   appearance: none;
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: #fff;
-  border: 2px solid #000;
+  background: var(--dark-theme-forth);
+
   cursor: pointer;
   margin-top: 0px; /* выравнивание по центру трека */
   transition: transform 0.15s ease;
@@ -86,11 +85,10 @@ const toggleSeek = (isSeeking: boolean) => {
 }
 
 .level::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: #fff;
-  border: 2px solid var(--dark-theme-color-gray);
+  background: var(--dark-theme-forth);
   cursor: pointer;
 }
 

@@ -7,14 +7,22 @@ import { computed, onMounted, ref, onUnmounted } from "vue";
 
 import { useGetCoverImage } from "../composables/usegetImageCover";
 import TrackList from "./TrackList.vue";
-import TrackListSkeleton from "./TrackListSkeleton.vue";
 import PlaylistItemSkeleton from "./PlaylistItemSkeleton.vue";
-import { useLoading } from "../composables/useLoading";
+
+import getIcon from "../utils/getIcon";
+import { useLoadingStore } from "../stores/LoadingStore";
+import BaseInput from "./BaseInput.vue";
+import DropDownMediaOptions from "./DropDownMediaOptions.vue";
+import { useDropDown } from "../composables/useDropDown";
+import { usePlayerStore } from "../stores/PlayerStore";
 
 const modalStore = useModalStore();
 const playlistStore = usePlaylistStore();
 const { coverImage, getCoverImage, cleanUp } = useGetCoverImage();
-const { isLoading } = useLoading();
+// const { isLoading } = useLoading();
+const loadingStore = useLoadingStore();
+const { isDropDownOpen } = useDropDown();
+const playerStore = usePlayerStore();
 
 const router = useRouter();
 const route = useRoute();
@@ -26,12 +34,12 @@ const handlegetCoverImage = () => {
   }
 };
 
-const querySearch = ref("");
+const querySearchTrack = ref("");
 
 const findTrack = computed(() => {
   return {
     id: playlistId,
-    title: querySearch.value,
+    title: querySearchTrack.value,
   };
 });
 
@@ -45,12 +53,8 @@ const handleFetchPlaylist = async () => {
   await playlistStore.fetchPlaylist(playlistId);
 };
 
-const handleSearchTrack = async () => {
+const handleSearchTrack = async (): Promise<void> => {
   await playlistStore.findTrackInPlaylist(findTrack.value);
-};
-
-const goBack = () => {
-  router.back();
 };
 
 onMounted(async () => {
@@ -61,100 +65,94 @@ onMounted(async () => {
 onUnmounted(() => {
   cleanUp();
 });
+
 </script>
 
 <template>
-  <div class="flex flex-col gap-3 max-md:gap-2">
-    <div>
-      <button
-        @click="goBack"
-        class="w-10 h-10 flex items-center justify-center rounded-full text-white bg-black/70 hover:bg-black/100 transition cursor-pointer"
-      >
-        <i class="fa-solid fa-arrow-left"></i>
-      </button>
-    </div>
+  <PlaylistItemSkeleton v-if="loadingStore.isLoading" />
 
-    <!--Skeleton--->
-    <PlaylistItemSkeleton v-if="isLoading" />
-    <!-- Основной блок -->
+  <div v-else class="flex flex-col gap-5 min-w-0 max-md:gap-2">
     <div
-      v-else-if="playlistStore.playlist"
-      class="flex flex-col h-full gap-4 min-w-0"
+      class="flex gap-x-4 max-md:gap-x-4 max-md:flex-row max-md:items-start max-sm:flex-col max-sm:items-center max-sm:gap-4"
     >
-      <div
-        class="flex gap-x-6 max-md:gap-x-4 max-md:flex-row max-md:items-start max-sm:flex-col max-sm:items-center max-sm:gap-4"
-      >
+      <div>
         <img
-          class="w-50 h-50 rounded-sm shadow-lg object-cover flex-shrink-0"
+          class="w-50 h-50 rounded-lg object-cover flex-shrink-0"
           :src="coverImage ? coverImage : '/favorite.jpg'"
         />
+      </div>
 
-        <div
-          class="flex flex-col justify-between flex-1 min-w-0 overflow-hidden max-md:gap-4 max-sm:w-full"
+      <div
+        class="flex self-end flex-1 min-w-0 overflow-hidden max-md:gap-4 max-sm:w-full"
+      >
+        <h1
+          class="font-bold text-8xl truncate max-sm:text-center max-sm:text-4xl"
         >
-          <h1
-            class="font-bold text-6xl truncate max-sm:text-center max-sm:text-4xl"
-          >
-            {{ playlistStore.playlist.title }}
-          </h1>
-
-          <div class="flex justify-between items-end max-sm:hidden">
-            <div class="flex gap-x-2 h-full">
-              <button
-                class="bg-blue-600 text-white px-6 py-2 rounded-lg flex items-center justify-center cursor-pointer"
-                @click="modalStore.openModal('ModalEditingPlaylist')"
-              >
-                <i class="fa-solid fa-pen"></i>
-              </button>
-
-              <div>
-                <label
-                  class="bg-blue-600 w-[180px] h-[40px] inline-flex justify-center items-center rounded-lg cursor-pointer"
-                  @click="modalStore.openModal('ModalAddTrackToPlaylist')"
-                >
-                  Загрузить трек
-                </label>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Поиск -->
-      <div class="relative">
-        <svg
-          class="absolute left-3 top-3 text-white group-focus-within:text-white transition"
-          xmlns="http://www.w3.org/2000/svg"
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-        >
-          <path
-            fill="currentColor"
-            fill-rule="evenodd"
-            d="M14.385 15.446a6.75 6.75 0 1 1 1.06-1.06l5.156 5.155a.75.75 0 1 1-1.06 1.06zm-7.926-1.562a5.25 5.25 0 1 1 7.43-.005l-.005.005l-.005.004a5.25 5.25 0 0 1-7.42-.004"
-            clip-rule="evenodd"
-          />
-        </svg>
-
-        <input
-          type="text"
-          class="w-full py-2 pl-10 rounded-md bg-gray-700 border border-gray-600 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600 focus:text-white transition"
-          placeholder="Поиск трека"
-          v-model="querySearch"
-          @input="handleSearchTrack"
-        />
-      </div>
-
-      <!-- Треки -->
-
-      <div v-if="isLoading">
-        <TrackListSkeleton />
-      </div>
-
-      <div v-else>
-        <TrackList />
+          {{ playlistStore.playlist?.title }}
+        </h1>
       </div>
     </div>
+
+    <div class="flex gap-x-2 max-sm:hidden">
+      <button
+        class="bg-(--dark-theme-primary-opposite) rounded-full p-2 w-10 h-10 flex items-center justify-center cursor-pointer"
+        aria-label="Запустить трек"
+      >
+        <component
+          class="w-4 h-4 text-(--dark-theme-fifth)"
+          :is="getIcon('play')"
+        ></component>
+      </button>
+
+      <button
+        class="bg-(--dark-theme-secondary) rounded-full w-10 h-10 p-2 flex items-center justify-center cursor-pointer hover:bg-(--dark-theme-third) transition-colors duration-600 ease-in-out"
+        @click="modalStore.openModal('ModalEditingPlaylist')"
+        aria-label="Открыть модальное окно для редактирования плейлиста"
+      >
+        <component
+          class="w-4 h-4 text-(--dark-theme-fifth)"
+          :is="getIcon('pencil')"
+        ></component>
+      </button>
+
+      <button
+        @click="modalStore.openModal('ModalAddTrackToPlaylist')"
+        class="bg-(--dark-theme-secondary) p-2 w-10 h-10 flex justify-center items-center rounded-full cursor-pointer hover:bg-(--dark-theme-third) transition-colors duration-600 ease-in-out"
+        aria-label="Загрузить трек"
+      >
+        <component
+          class="w-4 h-4 text-(--dark-theme-fifth)"
+          :is="getIcon('uploadTrack')"
+        ></component>
+      </button>
+
+      <div class="relative">
+        <button
+          class="bg-(--dark-theme-secondary) p-2 w-10 h-10 flex justify-center items-center rounded-full cursor-pointer hover:bg-(--dark-theme-third) transition-colors duration-600 ease-in-out"
+          aria-label="Дополнительные опции для плейлиста"
+          @click="isDropDownOpen = !isDropDownOpen"
+        >
+          <component
+            class="w-4 h-4 text-(--dark-theme-fifth)"
+            :is="getIcon('dots')"
+          ></component>
+        </button>
+        <DropDownMediaOptions v-model:open="isDropDownOpen" />
+      </div>
+    </div>
+
+    <BaseInput
+      variant="search"
+      placeholder="Поиск трека..."
+      v-model="querySearchTrack"
+      @update:model-value="handleSearchTrack"
+    >
+      <template #icon>
+        <component :is="getIcon('search')"></component>
+      </template>
+    </BaseInput>
+
+    <!-- Треки -->
+    <TrackList />
   </div>
 </template>

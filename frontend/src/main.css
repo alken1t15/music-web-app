@@ -1,29 +1,42 @@
 @import "tailwindcss";
 
-@theme{
- 
+@theme {
   /* white theme */
   --bg-light-theme: #e6e6e6;
   --dark-color-for-bg-white: #293133;
-  
+
   /* dark theme */
-  --bg-dark-theme-color-main:  #00072d;
-  --dark-theme-color-secondary: #051650;
-  --dark-theme-color-third: #0a2472;
-  --dark-theme-color-forth: #123499;
-  --dark-theme-color-fifth: #1a43bf;
-  --dark-theme-color-gray: hsla(0, 0%, 100%, .7);
-  --dark-theme-playlist-color: hsla(0, 0%, 100%, .08);
+  --dark-theme-primary: #131313;
+  --dark-theme-secondary: #3c3c3c;
+  --dark-theme-third: #646464;
+  --dark-theme-forth: #b5b5b5;
+  --dark-theme-fifth: #f3f3f3;
+
+  --dark-theme-primary-bg: #202020;
+
+  --dark-theme-primary-opposite: #1db954;
+
+  --dark-theme-sixth: #323232;
+  --dark-theme-seventh: #e8e8e8;
 
   /* breakpoints */
 
-  --breakpoint-xs: 30rem;  /* 480px */
+  --breakpoint-xs: 30rem; /* 480px */
   --breakpoint-xxs: 17rem; /* 320px */
 }
 
-body{
+body {
   font-size: 16px;
-  background-color: var(--bg-dark-theme-color-main);
+  background-color: var(--dark-theme-primary);
+  color: var(--dark-theme-fifth);
+  font-weight: 400;
 }
 
+li::marker {
+  content: "";
+}
 
+.scrollbar-custom {
+  scrollbar-width: auto;
+  scrollbar-color: #646464 var(--dark-theme-sixth);
+}

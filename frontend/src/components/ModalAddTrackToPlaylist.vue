@@ -2,7 +2,7 @@
 import ModalLayout from "../layouts/ModalLayout.vue";
 import ButtonBaseLayout from "../layouts/ButtonBaseLayout.vue";
 import BaseInputLayout from "../layouts/InputBaseLayout.vue";
-import { ref, computed, onBeforeMount, watch } from "vue";
+import { ref, computed, watch } from "vue";
 import { usePlaylistStore } from "../stores/PlaylistStore";
 import { useFileImage } from "../composables/useFIleImage";
 import { useToast } from "../composables/useToast";
@@ -37,7 +37,6 @@ const titleTrack = ref("");
 const route = useRoute();
 const playlistId = Number(route.params.playlistId);
 
-
 const playlistStore = usePlaylistStore();
 
 const handleAddTrackToPlaylist = () => {
@@ -70,9 +69,7 @@ const handleAddTrackToPlaylist = () => {
 <template>
   <ModalLayout>
     <template #header>
-      <h3 class="text-xl font-semibold text-gray-900">
-        Загрузка трека в плейлист
-      </h3>
+      <h3 class="text-xl font-semibold">Загрузка трека в плейлист</h3>
 
       <button
         type="button"
@@ -140,7 +137,7 @@ const handleAddTrackToPlaylist = () => {
               <input
                 v-if="fileTrack"
                 type="text"
-                class="rounded w-full block py-1.5 px-2 ring-1 ring-inset ring-gray-400 focus:text-gray-800"
+                class="rounded w-full block py-1.5 px-2 ring-1 ring-inset ring-gray-400"
                 placeholder="Название Трека"
                 v-model="titleTrack"
               />

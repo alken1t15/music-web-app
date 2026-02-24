@@ -12,7 +12,7 @@ const props = defineProps<{
     v-bind="$attrs"
     :type="props.type ?? 'button'"
     :disabled="props.disabled ?? false"
-    class="bg-(--dark-theme-color-fifth) transition-colors duration-400 easy-out hover:bg-blue-600 text-white p-2 rounded-lg w-[120px] cursor-pointer font-medium"
+    class="bg-(--dark-theme-primary-opposite) transition-colors duration-400 easy-out text-white p-2 rounded-lg cursor-pointer font-medium text-center"
   >
     <slot></slot>
   </button>

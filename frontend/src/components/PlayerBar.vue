@@ -6,6 +6,7 @@ import { onMounted, watch, computed, onUnmounted } from "vue"; // Добавил
 import { formatTime } from "../utils/formatTime";
 import RangeInput from "./RangeInput.vue";
 import PlayerBarSkeleton from "./PlayerBarSkeleton.vue";
+import getIcon from "../utils/getIcon";
 
 const player = usePlayerStore();
 const { coverImage, getCoverImage, cleanUp } = useGetCoverImage();
@@ -46,65 +47,65 @@ onUnmounted(() => {
     <!-- Обычный плейер (когда не грузится) -->
     <section
       v-else-if="player.currentTrack"
-      class="playerbar rounded-sm bg-(--dark-theme-color-third) text-white p-4 min-w-0"
+      class="playerbar rounded-sm bg-(--dark-theme-primary-bg) p-4 min-w-0"
       aria-label="Audio player bar"
       @click.stop="player.toggleMobilePlayerBar"
     >
       <div
-        class="grid grid-cols-[1fr_3fr_1fr] max-md:flex max-md:flex-row max-md:gap-2"
+        class="grid grid-cols-[2fr_3fr_2fr] max-md:flex max-md:flex-row max-md:gap-2"
       >
         <!-- Трек -->
         <figure class="flex items-center gap-3 min-w-0 max-md:flex-1">
-          <img
-            class="w-12 h-12 rounded object-cover flex-shrink-0"
-            :src="coverImage ? coverImage : '/favorite.jpg'"
-            :alt="`Cover image for ${player.currentTrack?.title}`"
-          />
+          <div>
+            <img
+              class="w-15 h-15 rounded object-cover flex-shrink-0"
+              :src="coverImage ? coverImage : '/favorite.jpg'"
+              :alt="`Cover image for ${player.currentTrack?.title}`"
+            />
+          </div>
           <figcaption class="text-sm min-w-0">
-            <h4 class="font-medium text-base truncate">
+            <h4 class="font-bold text-xl truncate">
               {{ player.currentTrack?.title }}
             </h4>
+            <p
+              class="text-sm font-medium text-(--dark-theme-forth) hover:text-(--dark-theme-fifth)"
+            >
+              Author
+            </p>
           </figcaption>
         </figure>
 
         <!-- Управление -->
         <div
-          class="flex flex-col self-center justify-self-center flex-1 md:min-w-[250px] max-w-xl max-md:flex-0 max-md:w-full"
+          class="flex flex-col self-center justify-self-center flex-1 md:min-w-[250px] max-w-xl max-md:flex-0 max-md:w-full gap-2 text-(--dark-theme-forth)"
         >
-          <div class="flex items-center justify-center gap-4 mb-2 max-md:mb-0">
-            <button class="cursor-pointer" aria-label="Like">
-              <i
-                class="fa-solid fa-heart text-gray-400 transition-colors duration-300 ease-in hover:text-red-400"
-              ></i>
-            </button>
-
+          <div class="flex items-center justify-center gap-4 max-md:mb-0">
             <button
               @click.stop="() => player.prevTrack()"
-              class="cursor-pointer max-md:hidden"
+              class="cursor-pointer hover:text-(--dark-theme-fifth) transition-colors duration-300 ease-in-out max-md:hidden"
               aria-label="Previous track"
             >
-              <i class="fa-solid fa-backward"></i>
+              <component class="w-4 h-4" :is="getIcon('prevTrack')"></component>
             </button>
 
             <button
               @click.stop="player.togglePlayingTrack()"
               @keyup.space="player.togglePlayingTrack()"
-              class="w-8 h-8 rounded-full bg-white text-black flex items-center justify-center shadow cursor-pointer"
-              :aria-label="player.isPlaying ? 'Pause' : 'Play'"
+              class="w-10 h-10 rounded-full bg-(--dark-theme-primary-opposite) text-(--dark-theme-fifth) flex items-center justify-center cursor-pointer"
+              :aria-label="player.isPlaying ? 'pause' : 'play'"
             >
-              <i
-                :class="
-                  player.isPlaying ? 'fa-solid fa-pause' : 'fa-solid fa-play'
-                "
-              ></i>
+              <component
+                class="w-4 h-4"
+                :is="getIcon(player.isPlaying ? 'pause' : 'play')"
+              ></component>
             </button>
 
             <button
               @click.stop="() => player.nextTrack()"
-              class="cursor-pointer max-md:hidden"
+              class="cursor-pointer max-md:hidden hover:text-(--dark-theme-fifth) transition-colors duration-300 ease-in-out"
               aria-label="Next track"
             >
-              <i class="fa-solid fa-forward"></i>
+              <component class="w-4 h-4" :is="getIcon('nextTrack')"></component>
             </button>
 
             <button
@@ -112,25 +113,26 @@ onUnmounted(() => {
               class="cursor-pointer max-md:hidden"
               aria-label="Toggle loop"
             >
-              <i
+              
+              <component
+                :is="getIcon('repeat')"
                 :class="[
-                  'fa-solid fa-repeat transition-all duration-200 ease-in-out',
-                  player.isLooping
-                    ? 'bg-white text-black p-1 rounded-full'
-                    : 'text-white',
+                  'w-5 h-5 transition-all duration-400 ease-in-out text-(--dark-theme-forth)',
+                  player.isLooping ? 'text-(--dark-theme-primary-opposite)' : '',
                 ]"
-              ></i>
+              ></component>
             </button>
           </div>
 
           <!-- Прогресс -->
           <div class="flex items-center gap-3 px-2 w-[400px] max-md:hidden">
-            <span class="text-xs w-[40px] text-right">{{
-              formatTime(player.currentTime)
-            }}</span>
+            <span
+              class="text-sm w-[40px] text-right text-(--dark-theme-fifth)"
+              >{{ formatTime(player.currentTime) }}</span
+            >
 
             <RangeInput />
-            <span class="text-xs w-[40px]">{{
+            <span class="text-sm w-[40px] text-(--dark-theme-fifth)">{{
               formatTime(player.duration)
             }}</span>
           </div>
@@ -143,13 +145,14 @@ onUnmounted(() => {
             @click="player.toggleMuted()"
             aria-label="Toggle mute"
           >
-            <i
-              :class="
-                player.volume <= 0 && player.isMuted
-                  ? 'fa-solid fa-volume-xmark'
-                  : 'fa-solid fa-volume-high'
+            <component
+              :is="
+                getIcon(
+                  player.volume <= 0 && player.isMuted ? 'mute' : 'volume',
+                )
               "
-            ></i>
+              class="w-5 h-5 text-(--dark-theme-forth)"
+            ></component>
           </button>
 
           <label class="slider max-w-[120px] w-full max-md:hidden">
@@ -176,14 +179,14 @@ onUnmounted(() => {
     <!-- Пустой плейер (когда нет трека) -->
     <section
       v-else
-      class="playerbar flex items-center justify-center playerbar rounded-sm bg-(--dark-theme-color-third) text-white p-4 h-22"
+      class="playerbar flex items-center justify-center playerbar rounded-sm bg-(--dark-theme-primary-bg) text-white p-4 h-22"
       aria-label="Audio player bar"
     >
       <button
-        class="bg-white p-1 w-8 h-8 rounded-full text-gray-700 opacity-50"
-        title="Выберите трек для прослушивания"
+        class="bg-(--dark-theme-forth) p-1 w-9.5 h-9.5 rounded-full flex items-center justify-center text-white"
+        title="Выберите трек для прослушивания "
       >
-        <i :class="'fa-solid fa-play'"></i>
+        <component class="w-4 h-4 text-white" :is="getIcon('play')"></component>
       </button>
     </section>
   </transition>
@@ -227,7 +230,7 @@ label {
   --slider-bg: rgb(82, 82, 82);
   --slider-border-radius: 999px;
   /* level */
-  --level-color: #fff;
+  --level-color: var(--dark-theme-fifth);
   --level-transition-duration: 0.1s;
 
   cursor: pointer;
@@ -245,7 +248,7 @@ label {
   appearance: none;
   width: var(--slider-width);
   height: var(--slider-height);
-  background: var(--slider-bg);
+  background: var(--dark-theme-secondary);
   overflow: hidden;
   border-radius: var(--slider-border-radius);
   -webkit-transition: height var(--level-transition-duration);

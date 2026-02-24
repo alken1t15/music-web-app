@@ -11,6 +11,7 @@ import { watch } from "vue";
 import { useForm, useField } from "vee-validate";
 import { useToast } from "../composables/useToast";
 import * as yup from "yup";
+import BaseInput from "../components/BaseInput.vue";
 
 const loginStore = useLoginStore();
 const userStore = useUserStore();
@@ -44,9 +45,7 @@ const onSubmit = handleSubmit(async (values) => {
   if (success) {
     router.push("/");
     userStore.fetchCurrentUser();
-    showSuccess(
-      `Пользователь успешно авторизовался`
-    );
+    showSuccess(`Пользователь успешно авторизовался`);
   }
 });
 
@@ -61,7 +60,24 @@ watch([email, password], () => {
       <h2 class="text-center text-2xl font-semibold text-white mb-4">Войти</h2>
 
       <div class="flex flex-col gap-2">
-        <BaseInputLayout>
+        <BaseInput
+          label="Email"
+          placeholder="test123@gmail.com"
+          type="email"
+          :error="emailError"
+          v-model="email"
+          variant="form"
+        />
+
+        <BaseInput
+          label="Пароль"
+          placeholder="********"
+          type="password"
+          :error="passwordError"
+          v-model="password"
+          variant="form"
+        />
+        <!-- <BaseInputLayout>
           <template #label>
             <label class="text-left text-sm font-medium mb-1"> Email: </label>
           </template>
@@ -73,9 +89,9 @@ watch([email, password], () => {
             />
             <span class="error-message">{{ emailError }}</span>
           </template>
-        </BaseInputLayout>
+        </BaseInputLayout> -->
 
-        <BaseInputLayout>
+        <!-- <BaseInputLayout>
           <template #label>
             <label class="text-left text-sm font-medium mb-1"> Пароль: </label>
           </template>
@@ -89,7 +105,7 @@ watch([email, password], () => {
 
             <span class="error-message">{{ passwordError }}</span>
           </template>
-        </BaseInputLayout>
+        </BaseInputLayout> -->
       </div>
 
       <span class="error-message" v-if="loginStore.serverErrors">
@@ -106,9 +122,9 @@ watch([email, password], () => {
       </ButtonBaseLayout>
     </form>
 
-    <div class="text-center text-sm text-gray-400 mt-4">
+    <div class="text-center text-sm text-(--dark-theme-forth) mt-4">
       Нет аккаунта?
-      <RouterLink to="/auth/register" class="text-blue-100"
+      <RouterLink to="/auth/register" class="text-(--dark-theme-fifth)"
         >Зарегистрироваться</RouterLink
       >
     </div>

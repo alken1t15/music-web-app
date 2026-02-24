@@ -11,14 +11,5 @@ export const useLoading = () => {
     isLoading.value = false;
   };
 
-  const withLoading = async <T>(callback: () => Promise<T>) => {
-    startLoading();
-    try{
-      return await callback();
-    }finally{
-      stopLoading();
-    }
-  }
-
-  return { isLoading, startLoading, stopLoading, withLoading };
+  return { isLoading, startLoading, stopLoading };
 };

@@ -2,29 +2,27 @@ import { defineStore } from "pinia";
 import { useAuth } from "../composables/useAuth";
 import { computed, ref } from "vue";
 import api from "../services/apiInstance";
-// import { type ValidationErrorResponse } from "../types/types";
 import { type Playlist, type FindTrackInPlaylist } from "../types/interfaces";
 import { useRouter } from "vue-router";
 import { useUserStore } from "./UserStore";
 import { useModalStore } from "./ModalStore";
 import { useToast } from "../composables/useToast";
 import getErrorMessage from "../utils/getErrorMessage";
-// import { isApiErrorResponse } from "../types/types";
-import { useLoading } from "../composables/useLoading";
+import { useLoadingStore } from "./LoadingStore";
 
 export const usePlaylistStore = defineStore("playlist", () => {
   const userStore = useUserStore();
   const modalStore = useModalStore();
-  const { startLoading, stopLoading } = useLoading();
 
+  const loadingStore = useLoadingStore();
   const { token } = useAuth();
-
-  const playlist = ref<Playlist | null>(null);
 
   // строго типизируем массив ошибок
   const { success: successMessage } = useToast();
 
   const router = useRouter();
+
+  const playlist = ref<Playlist | null>(null);
 
   const addTrackToPlaylist = async (formData: FormData) => {
     try {
@@ -64,7 +62,7 @@ export const usePlaylistStore = defineStore("playlist", () => {
   };
 
   const fetchPlaylist = async (id: number) => {
-    startLoading();
+    loadingStore.startLoading();
     try {
       const { data } = await api.get(`playlist/${id}`, {
         headers: {
@@ -82,7 +80,7 @@ export const usePlaylistStore = defineStore("playlist", () => {
       const errorMessage = getErrorMessage(error);
       console.log(errorMessage);
     } finally {
-      stopLoading();
+      loadingStore.stopLoading();
     }
   };
 
@@ -98,7 +96,7 @@ export const usePlaylistStore = defineStore("playlist", () => {
         userStore.currentUser.playlists =
           userStore.currentUser.playlists.filter((pl) => pl.id !== id);
       }
-      modalStore.closeModal();
+
       router.push("/collection");
     } catch (error: unknown) {
       const errorMessage = getErrorMessage(error);
@@ -153,8 +151,6 @@ export const usePlaylistStore = defineStore("playlist", () => {
     } catch (error: unknown) {
       const errorMessage = getErrorMessage(error);
       console.log(errorMessage);
-    } finally {
-      // isLoading.value = false;
     }
   };
 
@@ -173,6 +169,7 @@ export const usePlaylistStore = defineStore("playlist", () => {
 
   return {
     playlist,
+
     createPlaylist,
     fetchPlaylist,
     deletePlaylist,
