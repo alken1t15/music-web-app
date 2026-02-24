@@ -31,7 +31,7 @@ public class ControllerSecurity {
     @ApiResponse(responseCode = "403", description = "Были отправлены неверные данные")
     @ApiResponse(responseCode = "409", description = "Email или username уже заняты")
     @ApiResponse(responseCode = "200", description = "Пользователь зарегистрирован")
-    public ResponseEntity<String> registerUser(@Valid @RequestBody UserRegisterDTO user) {
+    public ResponseEntity<?> registerUser(@Valid @RequestBody UserRegisterDTO user) {
         return serviceAuth.register(user);
     }
 

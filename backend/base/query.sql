@@ -42,7 +42,12 @@ VALUES
     ('Daft Punk', 'Французский электронный дуэт, один из самых влиятельных в истории электронной музыки.', 'daftpunk.jpg'),
     ('Adele', 'Британская певица и автор песен, обладательница множества премий Grammy.', 'adele.jpg'),
     ('The Weeknd', 'Канадский певец, автор песен и продюсер, известный своим уникальным стилем.', 'theweeknd.jpg'),
-    ('Би-2', 'Российская рок-группа, созданная в 1988 году.', 'bi2.jpg');
+    ('Би-2', 'Российская рок-группа, созданная в 1988 году.', 'bi2.jpg'),
+    ('Nickelback', 'Канадская рок-группа, основанная в 1995 году в Ханне (Альберта).', 'Nickelback.jpg'),
+    ('Агата Кристи', 'Российская рок-группа из Свердловска, основанная в 1988 году братьями Вадимом и Глебом Самойловыми.', 'agata.jpg'),
+    ('Imagine Dragons', 'Американская поп-рок-группа, основанная в 2008 году в Лас-Вегасе (Невада).', 'maxresdefault.jpg'),
+    ('Macan', 'Российский рэпер. Известен образом «простого пацана» и темой дворовой романтики в своих треках.', 'macan.jpg');
+
 
 -- 3. Альбомы
 CREATE TABLE albums
@@ -92,6 +97,44 @@ VALUES ((SELECT s.id FROM artists s WHERE s.username = 'Би-2'),
         'bi2_gorizont.jpg',
         '2017-09-29',
         'Один из самых популярных альбомов группы');
+-- Альбом Nickelback
+INSERT INTO albums (artist_id, title, cover_url, release_date, description)
+VALUES ((SELECT s.id FROM artists s WHERE s.username = 'Nickelback'),
+        'All the Right Reasons',
+        'nickelback_all_the_right_reasons.jpg',
+        '2005-10-04',
+        'Пятый студийный альбом Nickelback, принёсший группе мировую популярность и включающий хиты «Photograph» и «Rockstar».'
+       );
+
+-- Album: Агата Кристи
+INSERT INTO albums (artist_id, title, cover_url, release_date, description)
+VALUES (
+           (SELECT s.id FROM artists s WHERE s.username = 'Агата Кристи'),
+           'Опиум',
+           'agata_opium.jpg',
+           '1995-01-01',
+           'Один из самых известных альбомов «Агаты Кристи», закрепивший их фирменный мрачный рок-звук 90-х.'
+       );
+
+-- Imagine Dragons
+INSERT INTO albums (artist_id, title, cover_url, release_date, description)
+VALUES (
+           (SELECT s.id FROM artists s WHERE s.username = 'Imagine Dragons'),
+           'Night Visions',
+           'visions.jpg',
+           '2012-09-04',
+           'Дебютный студийный альбом Imagine Dragons, принёсший группе мировую известность.'
+       );
+
+-- Macan
+INSERT INTO albums (artist_id, title, cover_url, release_date, description)
+VALUES (
+           (SELECT s.id FROM artists s WHERE s.username = 'Macan'),
+           '12',
+           'macan.jpg',
+           '2022-12-16',
+           'Один из самых узнаваемых релизов Macan: мелодичный рэп про «дворовую» романтику, отношения и личные переживания.'
+       );
 
 -- 4. Треки
 CREATE TABLE tracks
@@ -145,6 +188,51 @@ VALUES (4, 'Blinding Lights', 200, 'theweeknd_afterhours.png', 'blinding_lights.
 INSERT INTO tracks (album_id, title, duration_sec, cover_url, audio_url, track_number)
 VALUES (5, 'Пекло', 330, 'bi2_gorizont.jpg', 'peklo.mp3', 1),
        (5, 'Лётчик', 278, 'bi2_gorizont.jpg', 'letchik.mp3', 2);
+
+-- Nickelback
+INSERT INTO tracks (album_id, title, duration_sec, cover_url, audio_url, track_number)
+VALUES   ((SELECT a.id FROM albums a WHERE a.title = 'All the Right Reasons'),
+          'Follow You Home', 260, 'nickelback_all_the_right_reasons.jpg', 'follow_you_home.mp3', 1),
+         ((SELECT a.id FROM albums a WHERE a.title = 'All the Right Reasons'),
+          'Photograph', 258, 'nickelback_all_the_right_reasons.jpg', 'photograph.mp3', 2),
+         ((SELECT a.id FROM albums a WHERE a.title = 'All the Right Reasons'),
+          'Animals', 188, 'nickelback_all_the_right_reasons.jpg', 'animals.mp3', 3),
+         ((SELECT a.id FROM albums a WHERE a.title = 'All the Right Reasons'),
+          'Rockstar', 252, 'nickelback_all_the_right_reasons.jpg', 'rockstar.mp3', 4);
+
+-- Агата Кристи
+INSERT INTO tracks (album_id, title, duration_sec, cover_url, audio_url, track_number)
+VALUES
+    ((SELECT a.id FROM albums a WHERE a.title = 'Опиум'),
+     'Опиум для никого', 236, 'agata_opium.jpg', 'opium_dlya_nikogo.mp3', 1),
+    ((SELECT a.id FROM albums a WHERE a.title = 'Опиум'),
+     'Сказочная тайга', 236, 'agata_opium.jpg', 'skazochnaya_tayga.mp3', 2),
+    ((SELECT a.id FROM albums a WHERE a.title = 'Опиум'),
+     'Как на войне', 245, 'agata_opium.jpg', 'kak_na_voyne.mp3', 3),
+    ((SELECT a.id FROM albums a WHERE a.title = 'Опиум'),
+     'Черная луна', 238, 'agata_opium.jpg', 'chernaya_luna.mp3', 4);
+
+-- Imagine Dragons
+INSERT INTO tracks (album_id, title, duration_sec, cover_url, audio_url, track_number)
+VALUES
+    ((SELECT a.id FROM albums a WHERE a.title = 'Night Visions'),
+     'Radioactive', 186, 'visions.jpg', 'radioactive.mp3', 1),
+    ((SELECT a.id FROM albums a WHERE a.title = 'Night Visions'),
+     'Demons', 177, 'visions.jpg', 'demons.mp3', 2),
+    ((SELECT a.id FROM albums a WHERE a.title = 'Night Visions'),
+     'It''s Time', 240, 'visions.jpg', 'its_time.mp3', 3),
+    ((SELECT a.id FROM albums a WHERE a.title = 'Night Visions'),
+     'On Top of the World', 189, 'visions.jpg', 'on_top_of_the_world.mp3', 4);
+
+-- Macan
+INSERT INTO tracks (album_id, title, duration_sec, cover_url, audio_url, track_number)
+VALUES
+    ((SELECT a.id FROM albums a WHERE a.title = '12'),
+     'Пополам', 142, 'macan.jpg', 'popolam.mp3', 1),
+    ((SELECT a.id FROM albums a WHERE a.title = '12'),
+     'Холод', 187, 'macan.jpg', 'holod.mp3', 2),
+    ((SELECT a.id FROM albums a WHERE a.title = '12'),
+     'Без тебя', 180, 'macan.jpg', 'bez_tebya.mp3', 3);
 
 -- 5. Связь треков и артистов (многие ко многим)
 CREATE TABLE track_artists
@@ -206,6 +294,41 @@ VALUES
 INSERT INTO track_genres (track_id, genre_id)
 VALUES ((SELECT t.id FROM tracks t WHERE t.title='Самая-самая'),
         (SELECT id FROM genres WHERE name='Pop'));
+
+-- Nickelback
+INSERT INTO track_genres (track_id, genre_id)
+VALUES   ((SELECT t.id FROM tracks t WHERE t.title='Follow You Home'),
+          (SELECT id FROM genres WHERE name='Rock')),
+         ((SELECT t.id FROM tracks t WHERE t.title='Photograph'),
+          (SELECT id FROM genres WHERE name='Rock')),
+         ((SELECT t.id FROM tracks t WHERE t.title='Animals'),
+          (SELECT id FROM genres WHERE name='Rock')),
+         ((SELECT t.id FROM tracks t WHERE t.title='Rockstar'),
+          (SELECT id FROM genres WHERE name='Rock'));
+
+-- Агата Кристи
+INSERT INTO track_genres (track_id, genre_id)
+VALUES
+    ((SELECT t.id FROM tracks t WHERE t.title='Опиум для никого'),
+     (SELECT id FROM genres WHERE name='Rock')),
+    ((SELECT t.id FROM tracks t WHERE t.title='Сказочная тайга'),
+     (SELECT id FROM genres WHERE name='Rock')),
+    ((SELECT t.id FROM tracks t WHERE t.title='Как на войне'),
+     (SELECT id FROM genres WHERE name='Rock')),
+    ((SELECT t.id FROM tracks t WHERE t.title='Черная луна'),
+     (SELECT id FROM genres WHERE name='Rock'));
+
+-- Imagine Dragons
+INSERT INTO track_genres (track_id, genre_id)
+VALUES
+    ((SELECT t.id FROM tracks t WHERE t.title='Radioactive'),
+     (SELECT id FROM genres WHERE name='Pop')),
+    ((SELECT t.id FROM tracks t WHERE t.title='Demons'),
+     (SELECT id FROM genres WHERE name='Pop')),
+    ((SELECT t.id FROM tracks t WHERE t.title='It''s Time'),
+     (SELECT id FROM genres WHERE name='Pop')),
+    ((SELECT t.id FROM tracks t WHERE t.title='On Top of the World'),
+     (SELECT id FROM genres WHERE name='Pop'));
 
 -- 8. Плейлисты
 CREATE TABLE playlists
