@@ -95,4 +95,17 @@ public class ErrorHandlingControllerAdvice {
         violations.add(new Violation("file",e.getMessage()));
         return new ValidationErrorResponse(violations);
     }
+
+    @ExceptionHandler(ErrorRegistration.class)
+    @ApiResponse(description = "Были отправлены данные которые используются",responseCode = "409")
+    @ResponseStatus(HttpStatus.CONFLICT)
+    @ResponseBody
+    public ValidationErrorResponse errorFile(
+            ErrorRegistration e
+    ) {
+        final List<Violation> violations = new ArrayList<>();
+        violations.add(new Violation(e.getField(),e.getMessage()));
+        return new ValidationErrorResponse(violations);
+    }
+
 }
