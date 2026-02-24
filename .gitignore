@@ -4,6 +4,7 @@
 #/backend/.gitignore
 /backend/.gitattributes
 /backend/.mvn/
+/backend/target
 
 # Logs
 logs
