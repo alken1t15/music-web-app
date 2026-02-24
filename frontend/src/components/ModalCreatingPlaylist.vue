@@ -62,7 +62,7 @@ const handleCreatingPlaylist = () => {
       />
     </template>
     <template #body>
-      <div class="flex gap-4 items-center">
+      <div class="flex gap-4 ">
         <UploadImage
           :is-editing="false"
           :preview-image="previewImage"

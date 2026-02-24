@@ -16,9 +16,7 @@ const modalStore = useModalStore();
 const playerStore = usePlayerStore();
 
 onUnmounted(() => {
-  playerStore.currentTrack = null;
-  playerStore.currentTrackId = null;
-  playerStore.pause();
+  playerStore.clearTrack();
 });
 </script>
 

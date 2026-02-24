@@ -1,39 +1,18 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted } from "vue";
 import { type Track } from "../types/interfaces";
 import { usePlayerStore } from "../stores/PlayerStore";
-import { useModalStore } from "../stores/ModalStore";
-
-import DropDownLayout from "../layouts/DropDownLayout.vue";
 import { useGetCoverImage } from "../composables/usegetImageCover";
-import getErrorMessage from "../utils/getErrorMessage";
+
 import getIcon from "../utils/getIcon";
 
 const player = usePlayerStore();
-// const modalStore = useModalStore();
+
 const { coverImage, getCoverImage, cleanUp } = useGetCoverImage();
 
 const { track } = defineProps<{
   track: Track;
 }>();
-
-// const isOpenDropDown = ref(false);
-// const isSubDropDown = ref(false);
-
-// const toggleDropDown = () => {
-//   isOpenDropDown.value = !isOpenDropDown.value;
-//   isSubDropDown.value = false;
-// };
-
-// const toggleSubDropDown = () => {
-//   isSubDropDown.value = !isSubDropDown.value;
-// };
-
-// const handleOpenModal = () => {
-//   modalStore.openModal("ModalCreatingPlaylist");
-//   isOpenDropDown.value = false;
-//   isSubDropDown.value = false;
-// };
 
 const formattedTime = computed(() => {
   const _minutes = Math.floor(track.durationSec / 60);

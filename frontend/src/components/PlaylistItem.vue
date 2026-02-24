@@ -66,11 +66,6 @@ onUnmounted(() => {
   cleanUp();
 });
 
-const test = () => {
-  console.log("test input");
-};
-
-console.log("findTrack.value: ", findTrack.value);
 </script>
 
 <template>

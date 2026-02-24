@@ -39,15 +39,11 @@ const handlegetCoverImage = () => {
 const isPublicPlaylist = ref(false);
 const titlePlaylist = ref(playlistStore.playlist?.title);
 
-const handleRemovePlaylist = () => {
-  playlistStore.deletePlaylist(playlistId);
-};
-
 const editedTitle = computed(() => {
   return titlePlaylist.value !== playlistStore.playlist?.title; // false так как значение не изменилось
 });
 
-console.log("editedTitle.value: ", editedTitle.value, );
+console.log("editedTitle.value: ", editedTitle.value);
 
 const handleEditingPlaylist = () => {
   const formData = new FormData();
@@ -101,26 +97,13 @@ onUnmounted(() => {
             placeholder="Название плейлиста"
             v-model="titlePlaylist"
           />
-          
-          <!-- <Toggle
-            class=""
-            label="Публичный плейлист"
-            v-model="isPublicPlaylist"
-          /> -->
         </div>
       </div>
     </template>
 
     <template #footer>
       <div class="flex justify-end">
-        <!-- <ButtonBaseLayout
-          class="w-[150px] bg-red-900 hover:bg-red-800"
-          type="button"
-          aria-label="Удалить плейлист"
-          @click="handleRemovePlaylist"
-        >
-          Удалить плейлист
-        </ButtonBaseLayout> -->
+        
 
         <ButtonBaseLayout
           :disabled="!editedTitle && !fileImage"

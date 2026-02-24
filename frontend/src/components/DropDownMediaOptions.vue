@@ -4,8 +4,10 @@ import getIcon from "../utils/getIcon";
 import { usePlaylistStore } from "../stores/PlaylistStore";
 import { useRoute } from "vue-router";
 import DropDownItemLayout from "../layouts/DropDownItemLayout.vue";
+import { usePlayerStore } from "../stores/PlayerStore";
 
 const playlistStore = usePlaylistStore();
+const playerStore = usePlayerStore();
 const route = useRoute();
 
 const playlistId = Number(route.params.playlistId);
@@ -13,6 +15,7 @@ const open = defineModel<boolean>("open");
 
 const handleRemovePlaylist = () => {
   playlistStore.deletePlaylist(playlistId);
+  playerStore.clearTrack();
 };
 </script>
 

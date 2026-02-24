@@ -203,9 +203,11 @@ export const usePlayerStore = defineStore("audioplayer", () => {
     isMobilePlayerBar.value = !isMobilePlayerBar.value;
   };
 
-  watch(volume, (newValue) => {
-    console.log("volume changed: ", newValue);
-  });
+  const clearTrack = () => {
+    currentTrack.value = null;
+    currentTrackId.value = null;
+    pause();
+  }
 
   return {
     // state
@@ -241,5 +243,6 @@ export const usePlayerStore = defineStore("audioplayer", () => {
     isTrackLoading,
     startTrackLoading,
     stopTrackLoading,
+    clearTrack,
   };
 });
