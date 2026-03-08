@@ -7,6 +7,7 @@ import { useRouter } from "vue-router";
 import getIcon from "../utils/getIcon";
 import DropDownItemLayout from "../layouts/DropDownItemLayout.vue";
 
+
 const open = defineModel<boolean>("open");
 
 const router = useRouter();
@@ -23,10 +24,12 @@ watch(isAuthenticated, (newValuue) => {
 const handleLogout = () => {
   clearToken();
 };
+
+
 </script>
 
 <template>
-  <DropDownLayout :is-visible="open as boolean" position="top">
+  <DropDownLayout  :is-visible="open as boolean" position="top">
     <template #base>
       <DropDownItemLayout>
         <router-link

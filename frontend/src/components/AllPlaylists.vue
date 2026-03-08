@@ -1,6 +1,6 @@
 <template>
   <div class="flex justify-between items-center">
-    <TitleBaseLayout class="mb-4">Плейлисты</TitleBaseLayout>
+    <TitleBase size="h3">Плейлисты</TitleBase>
   </div>
 
   <MediaCardList
@@ -9,7 +9,7 @@
   />
 </template>
 <script setup lang="ts">
-import TitleBaseLayout from "../layouts/TitleBaseLayout.vue";
+import TitleBase from "./TitleBase.vue";
 import { useUserStore } from "../stores/UserStore";
 import MediaCardList from "./MediaCardList.vue";
 

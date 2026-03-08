@@ -1,6 +1,7 @@
 <script setup>
 import ModalLayout from "../layouts/ModalLayout.vue";
-import ButtonBaseLayout from "../layouts/ButtonBaseLayout.vue";
+import ButtonBaseLayout from "./ButtonBase.vue";
+import TitleBase from "./TitleBase.vue";
 import BaseInputLayout from "../layouts/InputBaseLayout.vue";
 import { ref, computed, watch } from "vue";
 import { usePlaylistStore } from "../stores/PlaylistStore";
@@ -11,6 +12,8 @@ import { useFileTrack } from "../composables/useFileTrack";
 import { truncateText, truncateFileName } from "../utils/truncateText";
 import { useRoute } from "vue-router";
 import UploadImage from "./UploadImage.vue";
+import getIcon from "../utils/getIcon";
+import BaseInput from "./BaseInput.vue";
 
 const modalStore = useModalStore();
 
@@ -52,7 +55,7 @@ const handleAddTrackToPlaylist = () => {
   const formData = new FormData();
 
   formData.append("id", playlistId);
-  formData.append("title", titleTrack.value);
+  formData.append("title", fileTrack.value.name);
   if (fileTrack.value) {
     formData.append("audio", fileTrack.value);
   }
@@ -69,7 +72,7 @@ const handleAddTrackToPlaylist = () => {
 <template>
   <ModalLayout>
     <template #header>
-      <h3 class="text-xl font-semibold">Загрузка трека в плейлист</h3>
+      <TitleBase size="h5">Загрузка трека в плейлист</TitleBase>
 
       <button
         type="button"
@@ -82,7 +85,7 @@ const handleAddTrackToPlaylist = () => {
     </template>
 
     <template #body>
-      <div class="flex gap-4 items-center">
+      <div class="flex gap-4">
         <UploadImage
           :is-editing="false"
           :preview-image="previewImage"
@@ -109,27 +112,31 @@ const handleAddTrackToPlaylist = () => {
               <label
                 v-if="!fileTrack"
                 for="fileInputTrackRef"
-                class="bg-black text-white w-[150px] py-0 px-2 cursor-pointer rounded-sm"
+                class="bg-(--dark-theme-primary) text-white w-[150px] p-1 cursor-pointer rounded-lg text-center"
                 >Выбрать файл</label
               >
 
-              <div v-if="fileTrack" class="relative border-1 py-1.5 px-2">
+              <div
+                v-if="fileTrack"
+                class="relative border-1 py-1.5 px-2 bg-(--dark-theme-secondary) rounded-lg"
+              >
                 <p class="text-sm">
                   {{ truncateFileName(fileTrack.name, 25) }}
                 </p>
                 <button
                   type="button"
                   @click="removeFile"
-                  class="cursor-pointer absolute top-[-12px] right-[-12px] bg-black text-white rounded-full w-6 h-6"
+                  class="cursor-pointer absolute top-1/2 translate-y-[-50%] right-3 text-(--dark-theme-fifth) rounded-full w-6 h-6 flex items-center justify-center"
                   aria-label="Закрыть окно"
                 >
-                  <i class="fa-solid fa-xmark fa-lg"></i>
+                  <!-- <i class="fa-solid fa-xmark fa-lg"></i> -->
+                  <component class="w-4 h-4" :is="getIcon('cross')"></component>
                 </button>
               </div>
             </template>
           </BaseInputLayout>
 
-          <BaseInputLayout>
+          <!-- <BaseInputLayout>
             <template #label>
               <label> Название Трека </label>
             </template>
@@ -142,7 +149,7 @@ const handleAddTrackToPlaylist = () => {
                 v-model="titleTrack"
               />
             </template>
-          </BaseInputLayout>
+          </BaseInputLayout> -->
         </div>
       </div>
     </template>

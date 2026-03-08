@@ -5,6 +5,6 @@ import AnimatedPlaceholder from "./AnimatedPlaceholder.vue";
 <template>
   <div class="flex justify-between">
     <animated-placeholder width="250px" height="40px" border-radius="0.5rem" />
-    <animated-placeholder width="100px" height="40px" border-radius="0.5rem" />
+    <animated-placeholder width="100px" height="30px" border-radius="0.5rem" />
   </div>
 </template>

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import ModalLayout from "../layouts/ModalLayout.vue";
+import TitleBase from "./TitleBase.vue";
 import { useModalStore } from "../stores/ModalStore";
 import BaseInputLayout from "../layouts/InputBaseLayout.vue";
-import ButtonBaseLayout from "../layouts/ButtonBaseLayout.vue";
+import ButtonBaseLayout from "./ButtonBase.vue";
 
 import { ref } from "vue";
 import { usePlaylistStore } from "../stores/PlaylistStore";
@@ -12,6 +13,7 @@ import { useFileImage } from "../composables/useFIleImage";
 import UploadImage from "./UploadImage.vue";
 
 import BaseBtnCross from "./BaseBtnCross.vue";
+import BaseInput from "./BaseInput.vue";
 
 const playlistStore = usePlaylistStore();
 const modalStore = useModalStore();
@@ -44,16 +46,14 @@ const handleCreatingPlaylist = () => {
   playlistStore.createPlaylist(formData);
   resetOnFileImageChange();
 
-  successMessage(
-    `Плейлист успешно создан ${titlePlaylist.value}`,
-  );
+  successMessage(`Плейлист успешно создан ${titlePlaylist.value}`);
 };
 </script>
 
 <template>
   <ModalLayout>
     <template #header>
-      <h3 class="text-xl font-semibold">Создание плейлиста</h3>
+      <TitleBase size="h5">Создание плейлиста</TitleBase>
 
       <BaseBtnCross
         aria-label="Закрыть модальное окно"
@@ -62,7 +62,7 @@ const handleCreatingPlaylist = () => {
       />
     </template>
     <template #body>
-      <div class="flex gap-4 ">
+      <div class="flex gap-4">
         <UploadImage
           :is-editing="false"
           :preview-image="previewImage"
@@ -71,19 +71,12 @@ const handleCreatingPlaylist = () => {
         />
 
         <div class="flex-1 flex flex-col gap-2">
-          <BaseInputLayout>
-            <template #label>
-              <label class="font-medium"> Название плейлиста </label>
-            </template>
-            <template #input>
-              <input
-                type="text"
-                class="rounded w-full block py-2 px-3 bg-(--dark-theme-third)"
-                placeholder="Название плейлиста"
-                v-model="titlePlaylist"
-              />
-            </template>
-          </BaseInputLayout>
+          <BaseInput
+            label="Название плейлиста"
+            placeholder="Название плейлиста"
+            v-model="titlePlaylist"
+            variant="modal"
+          />
 
           <!-- <toggle
             title-toggle="Публичный плейлист"

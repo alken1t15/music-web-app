@@ -76,6 +76,9 @@ export const usePlaylistStore = defineStore("playlist", () => {
         ...rest,
         tracks: infoTracks,
       };
+
+      // сохраняем в localstorage
+      localStorage.setItem("playlist_tracks", JSON.stringify(infoTracks));
     } catch (error: unknown) {
       const errorMessage = getErrorMessage(error);
       console.log(errorMessage);
@@ -126,11 +129,16 @@ export const usePlaylistStore = defineStore("playlist", () => {
 
   const findTrackInPlaylist = async (track: FindTrackInPlaylist) => {
     // Проверяем, пустой ли поиск
-    if (!track.title || track.title.trim() === "") {
-      // если playlist существует
+    if (track.title.trim() === "") {
       if (playlist.value) {
-        await fetchPlaylist(playlist.value.id); // Восстанавливаем полный список
+        const stored = localStorage.getItem("playlist_tracks");
+
+        if (stored) {
+          playlist.value.tracks = JSON.parse(stored);
+          return;
+        }
       }
+      return;
     }
 
     try {
@@ -151,6 +159,13 @@ export const usePlaylistStore = defineStore("playlist", () => {
     } catch (error: unknown) {
       const errorMessage = getErrorMessage(error);
       console.log(errorMessage);
+
+      if (errorMessage.status === 404) {
+        if (playlist.value) {
+          playlist.value.tracks = [];
+        }
+        return;
+      }
     }
   };
 

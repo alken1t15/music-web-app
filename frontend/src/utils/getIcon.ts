@@ -19,6 +19,7 @@ import VolumeIcon from "../components/icons/VolumeIcon.vue";
 import PauseIcon from "../components/icons/PauseIcon.vue";
 import DeleteIcon from "../components/icons/DeleteIcon.vue";
 import UserIcon from "../components/icons/UserIcon.vue";
+import AboutIcon from "../components/icons/AboutIcon.vue";
 
 const icons: Record<string, Component> = {
   home: HomeIcon,
@@ -41,6 +42,7 @@ const icons: Record<string, Component> = {
   pause: PauseIcon,
   delete: DeleteIcon,
   user: UserIcon,
+  about: AboutIcon,
 };
 
 const getIcon = (name: string): Component => {

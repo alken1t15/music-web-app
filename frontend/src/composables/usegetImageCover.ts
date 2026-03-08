@@ -13,7 +13,6 @@ export const useGetCoverImage = () => {
       }
       const blob = await getFile(path);
       const blobUrl = URL.createObjectURL(blob);
-      console.log("blob: ", blob instanceof Blob);
 
       prevUrl = blobUrl;
       coverImage.value = blobUrl;

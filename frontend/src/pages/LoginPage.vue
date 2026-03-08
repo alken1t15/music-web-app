@@ -1,34 +1,27 @@
 <script setup>
 import { RouterLink, useRouter } from "vue-router";
+import TitleBase from "../components/TitleBase.vue";
 import { useLoginStore } from "../stores/LoginStore";
 import { useUserStore } from "../stores/UserStore";
 
 import AuthLayout from "../layouts/AuthLayout.vue";
 import BaseInputLayout from "../layouts/InputBaseLayout.vue";
-import ButtonBaseLayout from "../layouts/ButtonBaseLayout.vue";
-import { watch } from "vue";
+import ButtonBaseLayout from "../components/ButtonBase.vue";
 
 import { useForm, useField } from "vee-validate";
 import { useToast } from "../composables/useToast";
 import * as yup from "yup";
 import BaseInput from "../components/BaseInput.vue";
+import loginSchema from "../schemas/loginSchema";
+import ErrorMessage from "../components/ErrorMessage.vue";
 
 const loginStore = useLoginStore();
 const userStore = useUserStore();
 
 const router = useRouter();
 
-const schema = yup.object({
-  email: yup
-    .string()
-    .trim()
-    .required("Поле email обязательно")
-    .email("Некорректный email"),
-  password: yup.string().required("Поле password обязательно"),
-});
-
 const { handleSubmit, meta } = useForm({
-  validationSchema: schema,
+  validationSchema: loginSchema,
 });
 
 const { value: email, errorMessage: emailError } = useField("email");
@@ -48,16 +41,12 @@ const onSubmit = handleSubmit(async (values) => {
     showSuccess(`Пользователь успешно авторизовался`);
   }
 });
-
-watch([email, password], () => {
-  loginStore.serverErrors = "";
-});
 </script>
 
 <template>
   <AuthLayout>
     <form @submit.prevent="onSubmit">
-      <h2 class="text-center text-2xl font-semibold text-white mb-4">Войти</h2>
+      <TitleBase size="h4" class="text-center text-white mb-4">Войти</TitleBase>
 
       <div class="flex flex-col gap-2">
         <BaseInput
@@ -77,40 +66,12 @@ watch([email, password], () => {
           v-model="password"
           variant="form"
         />
-        <!-- <BaseInputLayout>
-          <template #label>
-            <label class="text-left text-sm font-medium mb-1"> Email: </label>
-          </template>
-          <template #input>
-            <input
-              class="w-full px-3 py-2 rounded-md bg-gray-700 border border-gray-600 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
-              placeholder="Email"
-              v-model="email"
-            />
-            <span class="error-message">{{ emailError }}</span>
-          </template>
-        </BaseInputLayout> -->
-
-        <!-- <BaseInputLayout>
-          <template #label>
-            <label class="text-left text-sm font-medium mb-1"> Пароль: </label>
-          </template>
-          <template #input>
-            <input
-              type="password"
-              class="w-full px-3 py-2 rounded-md bg-gray-700 border border-gray-600 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
-              placeholder="Пароль"
-              v-model="password"
-            />
-
-            <span class="error-message">{{ passwordError }}</span>
-          </template>
-        </BaseInputLayout> -->
       </div>
 
-      <span class="error-message" v-if="loginStore.serverErrors">
-        {{ loginStore.serverErrors }}
-      </span>
+      <ErrorMessage
+        :error="loginStore.serverErrors"
+        v-if="loginStore.serverErrors"
+      />
 
       <ButtonBaseLayout
         type="submit"

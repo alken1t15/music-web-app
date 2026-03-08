@@ -33,18 +33,23 @@ const sizeMap = {
     width: "w-80 p-3 text-base",
   },
 };
+
+defineOptions({
+  inheritAttrs: false
+})
 </script>
 
 <template>
   <Transition name="fade">
     <div
       id="dropdown"
-      class="absolute z-1 rounded-lg bg-(--dark-theme-secondary) cursor-pointer"
+      class="absolute z-1 rounded-lg bg-(--dark-theme-secondary) cursor-pointer min-w-0"
       :class="[sizeMap[props.size].width, positionClasses[position]]"
       v-if="isVisible"
+      v-bind="$attrs"
     >
       <slot name="top-content"></slot>
-      <ul class="flex flex-col" aria-labelledby="dropdownDefaultButton">
+      <ul class="flex flex-col min-w-0" aria-labelledby="dropdownDefaultButton">
         <slot name="base"></slot>
       </ul>
       <slot name="bottom-content"></slot>

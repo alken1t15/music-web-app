@@ -45,15 +45,17 @@ export const usePlayerStore = defineStore("audioplayer", () => {
   // audio events
   audio.addEventListener("timeupdate", () => {
     currentTime.value = audio.currentTime;
+    localStorage.setItem("currentTime", audio.currentTime.toString());
   });
 
   audio.addEventListener("loadedmetadata", () => {
     duration.value = audio.duration;
+    localStorage.setItem("duration", audio.duration.toString());
   });
 
   const setCurrentTrack = (track: Track) => {
     currentTrack.value = track;
-    currentTrackId.value = track.id;
+    currentTrackId.value = track.id ?? null;
   };
 
   // 🗂️ Список треков из текущего плейлиста
@@ -101,22 +103,74 @@ export const usePlayerStore = defineStore("audioplayer", () => {
     return loadingTracks.value.has(trackId);
   };
 
+  const getSavedVolume = () => {
+    const savedVolume = localStorage.getItem("audioVolume");
+    if (savedVolume) {
+      volume.value = parseFloat(savedVolume);
+      audio.volume = volume.value;
+    }
+  };
+
   const launchTrack = (src: string) => {
-    audio.volume = volume.value;
+    getSavedVolume();
     setSrc(src);
     play();
-    console.log("volume: ", volume.value);
-    console.log("audio.volume: ", audio.volume);
+  };
+
+  const getSavedTrack = async () => {
+    // Получаем текущий трек
+    const savedTrack = localStorage.getItem("currentTrack");
+    // Получаем текущие время
+    const savedCurrentTime = localStorage.getItem("currentTime");
+
+    // Если трека нет в локальном хранилище
+    if (!savedTrack) return;
+
+    // Если трек есть в локальном хранилище
+    const track = JSON.parse(savedTrack);
+    setCurrentTrack(track);
+
+    // Получаем URL string file трека
+    const fileTrack = await getFileTrack(track);
+
+    if (!fileTrack) return;
+
+    // Получаем громкость
+    getSavedVolume();
+    setSrc(fileTrack); // Запускаем трек
+
+    // Получаем текущее время
+    if (savedCurrentTime) {
+      audio.currentTime = parseFloat(savedCurrentTime);
+    }
+  };
+
+  const getFileTrack = async (track: Track) => {
+    try {
+      const blobTrack = await getFile(`${track.audioUrl}`); //blob file
+      const fileTrack = URL.createObjectURL(blobTrack);
+
+      return fileTrack;
+    } catch (error: unknown) {
+      const errorMessage = getErrorMessage(error);
+      console.log(errorMessage);
+    }
   };
 
   // ▶️ Запуск трека
   const playTrack = async (track: Track) => {
     try {
-      const blobTrack = await getFile(`${track.audioUrl}`); //blob file
-      const fileTrack = URL.createObjectURL(blobTrack!);
+      // Получаем URL string file трека
+      const fileTrack = await getFileTrack(track);
+
+      // Устанавливаем текущий трек
+      localStorage.setItem("currentTrack", JSON.stringify(track));
       setCurrentTrack(track);
 
-      launchTrack(fileTrack);
+      if (fileTrack) {
+        // Запускаем трек
+        launchTrack(fileTrack);
+      }
     } catch (error: unknown) {
       const errorMessage = getErrorMessage(error);
       console.log(errorMessage);
@@ -207,7 +261,9 @@ export const usePlayerStore = defineStore("audioplayer", () => {
     currentTrack.value = null;
     currentTrackId.value = null;
     pause();
-  }
+  };
+
+  getSavedTrack();
 
   return {
     // state

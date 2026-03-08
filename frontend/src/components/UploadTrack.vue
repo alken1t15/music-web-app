@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onBeforeUnmount } from "vue";
-import TitleBaseLayout from "../layouts/TitleBaseLayout.vue";
+import TitleBase from "./TitleBase.vue";
 import { useUploadFileStore } from "../stores/UploadFileStore";
 
 const isDragging = ref(false);
@@ -82,7 +82,8 @@ const handlefileUploading = () => {
 </script>
 
 <template>
-  <TitleBaseLayout>Загрузка трека локально на ПК</TitleBaseLayout>
+
+  <TitleBase size="h2"></TitleBase>
   <div
     class="dropzone-container"
     @dragover="dragover"

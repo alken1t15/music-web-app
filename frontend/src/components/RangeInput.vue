@@ -32,10 +32,10 @@ const toggleSeek = (isSeeking: boolean) => {
 </script>
 
 <template>
-  <label class="slider w-full">
+  <label class="slider">
     <input
       type="range"
-      class="level"
+      class="level w-full"
       min="0"
       step="1"
       :max="playerStore.duration"
