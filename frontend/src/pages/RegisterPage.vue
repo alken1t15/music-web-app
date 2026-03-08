@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { RouterLink } from "vue-router";
+import TitleBase from "../components/TitleBase.vue";
 
 import AuthLayout from "../layouts/AuthLayout.vue";
 import { useRouter } from "vue-router";
 import { useRegisterStore } from "../stores/RegisterStore";
 import countries from "../data/countries.json";
 import { useForm, useField } from "vee-validate";
-import ButtonBaseLayout from "../layouts/ButtonBaseLayout.vue";
+import ButtonBaseLayout from "../components/ButtonBase.vue";
 import BaseInput from "../components/BaseInput.vue";
 import Autocomplete from "../components/Autocomplete.vue";
 import registerSchema from "../schemas/registerSchema";
@@ -33,13 +34,6 @@ const { value: username, errorMessage: usernameError } =
   useField<string>("username");
 const { value: birthdate, errorMessage: birthdateError } =
   useField<string>("birthdate");
-// const { value: country, errorMessage: countryError } = useField<string>(
-//   "country",
-//   undefined,
-//   {
-//     initialValue: "",
-//   },
-// );
 const { value: country, errorMessage: countryError } =
   useField<string>("country");
 
@@ -61,9 +55,9 @@ const onSubmit = handleSubmit(async (values) => {
 <template>
   <AuthLayout>
     <form @submit.prevent="onSubmit">
-      <h2 class="text-center text-2xl font-semibold text-white mb-4">
+<TitleBase size="h4" class="text-center text-white mb-4">
         Создание аккаунта
-      </h2>
+      </TitleBase>
 
       <div class="flex flex-col gap-3">
         <BaseInput

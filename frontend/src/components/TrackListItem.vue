@@ -49,16 +49,13 @@ onUnmounted(() => {
     <figure class="flex gap-x-4 items-center min-w-0 overflow-hidden">
       <div class="w-10 h-10 flex justify-center items-center flex-shrink-0">
         <div v-if="player.currentTrackId === track.id">
-          <div class="loading-wave" v-if="player.isPlaying">
-            <div
-              v-for="elem in 4"
-              :key="elem"
-              class="loading-bar"
-              :class="{
-                playing: player.isPlaying,
-              }"
-            ></div>
-          </div>
+          <div
+            class="player-circle"
+            v-if="player.isPlaying"
+            :class="{
+              playing: player.isPlaying,
+            }"
+          ></div>
 
           <button
             class="bg-(--dark-theme-secondary) p-2.5 rounded-full flex justify-center items-center"
@@ -104,65 +101,6 @@ onUnmounted(() => {
       ></component>
 
       <p>{{ formattedTime }}</p>
-
-      <!-- <div @click.stop="toggleDropDown" class="relative w-6 text-center">
-        <i class="fa-solid fa-ellipsis-vertical"></i>
-
-        <div class="text-left">
-          <DropDownLayout
-            v-if="isOpenDropDown"
-            :is-visible="isOpenDropDown"
-            position="topRight"
-          >
-            <template #base>
-              <li
-                class="block px-4 py-2 duration-600 ease-in-out hover:bg-gray-600 hover:text-white hover:rounded-lg relative cursor-pointer"
-              >
-                <button
-                  @click.stop="toggleSubDropDown"
-                  class="flex items-center justify-between w-full"
-                >
-                  Добавить в плейлист
-                  <svg
-                    class="w-2.5 h-2.5 ms-3 transition-transform"
-                    :class="{
-                      '-rotate-90': !isSubDropDown,
-                      'rotate-90': isSubDropDown,
-                    }"
-                    viewBox="0 0 6 10"
-                  >
-                    <path
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      d="M1 9l4-4-4-4"
-                    />
-                  </svg>
-                </button>
-
-                <DropDownLayout
-                  v-if="isSubDropDown"
-                  :isVisible="isSubDropDown"
-                  position="left"
-                >
-                  <template #base>
-                    <ul>
-                      <li
-                        class="px-4 py-2 hover:bg-gray-600 hover:rounded-lg"
-                        @click.stop="handleOpenModal"
-                      >
-                        <i class="fa-solid fa-plus mr-2"></i>
-                        <span>Создать новый плейлист</span>
-                      </li>
-                    </ul>
-                  </template>
-                </DropDownLayout>
-              </li>
-            </template>
-          </DropDownLayout>
-        </div>
-      </div> -->
     </div>
 
     <div class="md:hidden ml-2">
@@ -182,49 +120,34 @@ img.activeImg {
   opacity: 0.5;
 }
 
-.loading-wave {
+.player-circle {
   width: 20px;
   height: 20px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 99;
+  border-radius: 50%;
+  background: var(--dark-theme-primary-opposite);
+  transition: transform 3s ease;
 }
 
-.loading-bar {
-  width: 4px;
-  height: 10px;
-  margin: 0 2px;
-  background-color: #fff;
-  border-radius: 5px;
-  animation: loading-wave-animation 1s ease-in-out infinite;
+/* Пульс при активном треке */
+
+.player-circle.playing {
+  animation: pulse 1s infinite;
 }
 
-.loading-bar.playing {
-  animation-play-state: running;
-}
-
-.loading-bar:nth-child(2) {
-  animation-delay: 0.1s;
-}
-
-.loading-bar:nth-child(3) {
-  animation-delay: 0.2s;
-}
-
-.loading-bar:nth-child(4) {
-  animation-delay: 0.3s;
-}
-
-@keyframes loading-wave-animation {
+@keyframes pulse {
   0% {
-    height: 10px;
+    transform: scale(0.8);
+    opacity: 1;
   }
+
   50% {
-    height: 20px;
+    transform: scale(1);
+    opacity: 1;
   }
+
   100% {
-    height: 10px;
+    transform: scale(0.8);
+    opacity: 1;
   }
 }
 </style>

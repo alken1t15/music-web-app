@@ -1,17 +1,16 @@
 <script setup lang="ts">
-import { usePlayerStore } from "../stores/PlayerStore";
 import TrackListItem from "./TrackListItem.vue";
-import NotFoundTrack from "./NotFoundTrack.vue";
+import { type Track } from "../types/interfaces";
 
-const player = usePlayerStore();
+interface TrackListProps {
+  tracks: Track[];
+}
+
+const { tracks } = defineProps<TrackListProps>();
 </script>
 
 <template>
   <ul>
-    <TrackListItem
-      v-for="(track) in player.PLAYLIST_TRACKS"
-      :key="track.id"
-      :track="track"
-    />
+    <TrackListItem v-for="track in tracks" :key="track.id" :track="track" />
   </ul>
 </template>

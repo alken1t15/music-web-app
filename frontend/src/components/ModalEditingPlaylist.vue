@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import TitleBase from "./TitleBase.vue";
 import { useModalStore } from "../stores/ModalStore";
 import { usePlaylistStore } from "../stores/PlaylistStore";
 import { useRoute } from "vue-router";
 
 import ModalLayout from "../layouts/ModalLayout.vue";
-import ButtonBaseLayout from "../layouts/ButtonBaseLayout.vue";
+import ButtonBaseLayout from "./ButtonBase.vue";
 // import Toggle from "./Toggle.vue";
 import { ref, onMounted, computed, onUnmounted } from "vue";
 import { useFileImage } from "../composables/useFIleImage";
@@ -70,7 +71,7 @@ onUnmounted(() => {
 <template>
   <ModalLayout>
     <template #header>
-      <h3 class="text-xl font-semibold">Редактирование плейлиста</h3>
+      <TitleBase size="h5">Редактирование плейлиста</TitleBase>
 
       <BaseBtnCross
         @click="modalStore.closeModal()"

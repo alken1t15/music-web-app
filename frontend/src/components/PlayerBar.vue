@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { usePlayerStore } from "../stores/PlayerStore";
 import { useGetCoverImage } from "../composables/usegetImageCover";
+import TitleBase from "./TitleBase.vue";
 import { onMounted, watch, computed, onUnmounted } from "vue"; // Добавил computed
 
 import { formatTime } from "../utils/formatTime";
@@ -47,28 +48,28 @@ onUnmounted(() => {
     <!-- Обычный плейер (когда не грузится) -->
     <section
       v-else-if="player.currentTrack"
-      class="playerbar rounded-sm bg-(--dark-theme-primary-bg) p-4 min-w-0"
+      class="playerbar rounded-2xl bg-(--dark-theme-primary-bg) p-4 min-w-0"
       aria-label="Audio player bar"
       @click.stop="player.toggleMobilePlayerBar"
     >
       <div
-        class="grid grid-cols-[2fr_3fr_2fr] max-md:flex max-md:flex-row max-md:gap-2"
+        class="grid grid-cols-[minmax(0,3fr)_minmax(0,4fr)_minmax(0,3fr)] gap-3 max-md:flex max-md:flex-row max-md:gap-2"
       >
         <!-- Трек -->
         <figure class="flex items-center gap-3 min-w-0 max-md:flex-1">
-          <div>
+          <div class="shrink-0">
             <img
-              class="w-15 h-15 rounded object-cover flex-shrink-0"
+              class="w-15 h-15 rounded object-cover"
               :src="coverImage ? coverImage : '/favorite.jpg'"
               :alt="`Cover image for ${player.currentTrack?.title}`"
             />
           </div>
-          <figcaption class="text-sm min-w-0">
-            <h4 class="font-bold text-xl truncate">
+          <figcaption class="text-sm min-w-0 flex-1">
+<TitleBase size="h5" class="truncate">
               {{ player.currentTrack?.title }}
-            </h4>
+            </TitleBase>
             <p
-              class="text-sm font-medium text-(--dark-theme-forth) hover:text-(--dark-theme-fifth)"
+              class="text-sm font-medium text-(--dark-theme-forth) hover:text-(--dark-theme-fifth) cursor-pointer transition-colors duration-200 ease-in-out"
             >
               Author
             </p>
@@ -77,7 +78,7 @@ onUnmounted(() => {
 
         <!-- Управление -->
         <div
-          class="flex flex-col self-center justify-self-center flex-1 md:min-w-[250px] max-w-xl max-md:flex-0 max-md:w-full gap-2 text-(--dark-theme-forth)"
+          class="min-w-0 flex flex-col self-center justify-self-center max-md:flex-0 max-md:w-full gap-2 text-(--dark-theme-forth) w-full"
         >
           <div class="flex items-center justify-center gap-4 max-md:mb-0">
             <button
@@ -113,19 +114,20 @@ onUnmounted(() => {
               class="cursor-pointer max-md:hidden"
               aria-label="Toggle loop"
             >
-              
               <component
                 :is="getIcon('repeat')"
                 :class="[
                   'w-5 h-5 transition-all duration-400 ease-in-out text-(--dark-theme-forth)',
-                  player.isLooping ? 'text-(--dark-theme-primary-opposite)' : '',
+                  player.isLooping
+                    ? 'text-(--dark-theme-primary-opposite)'
+                    : '',
                 ]"
               ></component>
             </button>
           </div>
 
           <!-- Прогресс -->
-          <div class="flex items-center gap-3 px-2 w-[400px] max-md:hidden">
+          <div class="flex items-center gap-3 px-2 max-md:hidden w-full">
             <span
               class="text-sm w-[40px] text-right text-(--dark-theme-fifth)"
               >{{ formatTime(player.currentTime) }}</span
@@ -139,7 +141,7 @@ onUnmounted(() => {
         </div>
 
         <!-- Громкость -->
-        <div class="flex items-center justify-end gap-2 max-md:hidden">
+        <div class="min-w-0 flex items-center justify-end gap-2 max-md:hidden">
           <button
             class="cursor-pointer"
             @click="player.toggleMuted()"
@@ -173,13 +175,14 @@ onUnmounted(() => {
             />
           </label>
         </div>
+
       </div>
     </section>
 
     <!-- Пустой плейер (когда нет трека) -->
     <section
       v-else
-      class="playerbar flex items-center justify-center playerbar rounded-sm bg-(--dark-theme-primary-bg) text-white p-4 h-22"
+      class="playerbar flex items-center justify-center playerbar rounded-2xl bg-(--dark-theme-primary-bg) text-white p-4 h-22"
       aria-label="Audio player bar"
     >
       <button

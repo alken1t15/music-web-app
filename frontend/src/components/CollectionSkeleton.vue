@@ -6,7 +6,7 @@ import CollectionPlaylistsSkeleton from "./CollectionPlaylistsSkeleton.vue";
 <template>
   <div class="flex flex-col gap-4">
     <CollectionMyTracksSkeleton />
-
-    <collection-playlists-skeleton />
+<!-- 
+    <collection-playlists-skeleton /> -->
   </div>
 </template>

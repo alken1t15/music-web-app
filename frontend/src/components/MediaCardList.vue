@@ -1,6 +1,6 @@
 <template>
   <MediaCollectionListLayout>
-    <BtnCreatingPlaylist />
+    <BtnCreatingPlaylist v-if="!isShowing" />
     <MediaCard
       v-for="pl in visibleItems"
       :key="pl.id"
@@ -17,12 +17,17 @@ import MediaCard from "./MediaCard.vue";
 import { usePosters } from "../composables/useSetPoster";
 import { computed, onMounted, onUnmounted, watch } from "vue";
 import BtnCreatingPlaylist from "./BtnCreatingPlaylist.vue";
-import MediaCardSkeleton from "./MediaCardSkeleton.vue";
 
-const props = defineProps<{
+interface MediaCardListProps {
   items: Playlist[];
   limit?: number;
-}>();
+  isShowing?: boolean;
+}
+
+const props = withDefaults(defineProps<MediaCardListProps>(), {
+  limit: 8,
+  isShowing: false,
+});
 
 const { posters, loadPosters, cleanUp } = usePosters();
 

@@ -25,7 +25,7 @@ onUnmounted(() => {
     <SideBar />
 
     <main
-      class="main__content scrollbar-custom shadow-xl py-4 px-4 rounded-sm bg-(--dark-theme-primary-bg) text-white"
+      class="main__content scrollbar-custom shadow-xl py-4 px-4 rounded-2xl bg-(--dark-theme-primary-bg) text-white"
     >
       <router-view></router-view>
     </main>

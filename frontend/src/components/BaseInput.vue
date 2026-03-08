@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, nextTick, ref } from "vue";
 import ErrorMessage from "./ErrorMessage.vue";
+import getIcon from "../utils/getIcon";
 
 interface BaseInput {
   type?: string;
@@ -12,6 +13,7 @@ interface BaseInput {
   min?: string | number;
   max?: string | number;
   variant?: "default" | "form" | "search" | "modal";
+  size?: "sm" | "md";
 }
 
 defineOptions({ inheritAttrs: false });
@@ -22,7 +24,10 @@ const props = withDefaults(defineProps<BaseInput>(), {
   placeholder: "",
   variant: "default",
   modelValue: "",
+  size: "md",
 });
+
+const inputRef = ref<HTMLInputElement | null>(null);
 
 const inputClasses = computed(() => {
   const base =
@@ -34,14 +39,20 @@ const inputClasses = computed(() => {
     modal: "bg-(--dark-theme-third)",
   };
 
+  const size = {
+    sm: "text-sm p-1",
+    md: "text-base p-2",
+  };
+
   return [
     base,
     variant[props.variant],
+    size[props.size],
     props.error ? "focus:ring-red-500" : "",
   ];
 });
 
-// const emit = defineEmits(["update:modelValue"]);
+
 const emit = defineEmits<{
   (e: "update:modelValue", value: string): void;
   (e: "focus", event: FocusEvent): void;
@@ -53,6 +64,12 @@ const onChangeInputValue = (event: Event) => {
   if (target instanceof HTMLInputElement) {
     emit("update:modelValue", target.value);
   }
+};
+
+const onClearValue = async () => {
+  emit("update:modelValue", "");
+  await nextTick();
+  inputRef.value?.focus();
 };
 </script>
 
@@ -66,6 +83,7 @@ const onChangeInputValue = (event: Event) => {
         <slot name="icon"></slot>
       </div>
       <input
+        ref="inputRef"
         :type="type"
         :placeholder="placeholder"
         :value="modelValue"
@@ -75,6 +93,13 @@ const onChangeInputValue = (event: Event) => {
         :max="max"
         v-bind="$attrs"
       />
+
+      <div v-show="modelValue" @mousedown.prevent @click="onClearValue">
+        <component
+          :is="getIcon('cross')"
+          class="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
+        ></component>
+      </div>
     </div>
     <ErrorMessage v-if="props.error" :error="props.error" />
   </div>

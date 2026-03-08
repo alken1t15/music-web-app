@@ -33,13 +33,12 @@ export const useUserStore = defineStore(
       } catch (error: unknown) {
         const errorMessage = getErrorMessage(error);
         console.log(errorMessage);
-        // _message = getErrorMessage(error);
-        // errorMessage(_message);
       }
     };
 
     const fetchCurrentUser = async () => {
       loadingStore.startLoading();
+      console.log("fetchCurrentUser: start")
       try {
         if (!token.value) return;
 
@@ -54,8 +53,6 @@ export const useUserStore = defineStore(
         const errorMessage = getErrorMessage(error);
         console.log(errorMessage);
 
-        // _message = getErrorMessage(error);
-        // errorMessage(_message);
       } finally {
         console.log('fetchCurrentUser: done')
         loadingStore.stopLoading();

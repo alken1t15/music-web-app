@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import getIcon from "../utils/getIcon";
+import TitleBase from "./TitleBase.vue";
 </script>
 
 <template>
@@ -9,6 +10,6 @@ import getIcon from "../utils/getIcon";
       <component :is="getIcon('search')" class="w-10 h-10"></component>
     </div>
 
-    <h6 class="font-semibold text-base block mt-2">Не найден подходящий трек</h6>
+    <TitleBase size="h6" class="block mt-2">Не найден подходящий трек</TitleBase>
   </div>
 </template>

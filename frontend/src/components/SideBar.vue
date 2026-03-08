@@ -7,12 +7,11 @@ import { useUserStore } from "../stores/UserStore";
 import { ref } from "vue";
 import getIcon from "../utils/getIcon";
 import { useDropDown } from "../composables/useDropDown";
+import { useClickOutside } from "../composables/useClickOutside";
 
 const playerStore = usePlayerStore();
 const userStore = useUserStore();
-const {isDropDownOpen, toggleDropDown} = useDropDown();
-
-
+const { isDropDownOpen, toggleDropDown } = useDropDown();
 
 const navItems = [
   {
@@ -26,6 +25,12 @@ const navItems = [
     icon: "collection",
   },
 ];
+
+const sidebarDropDownRef = ref<HTMLElement | null>(null);
+
+useClickOutside(sidebarDropDownRef, () => {
+  isDropDownOpen.value = false;
+});
 </script>
 
 <template>
@@ -42,7 +47,7 @@ const navItems = [
         >
           <path
             d="M512 524.8m-396.8 0a396.8 396.8 0 1 0 793.6 0 396.8 396.8 0 1 0-793.6 0Z"
-            fill="#1DB954"
+            fill="#f3f3f3"
           />
           <path
             d="M512 934.4C286.72 934.4 102.4 750.08 102.4 524.8S286.72 115.2 512 115.2s409.6 184.32 409.6 409.6-184.32 409.6-409.6 409.6z m0-793.6c-211.2 0-384 172.8-384 384s172.8 384 384 384 384-172.8 384-384-172.8-384-384-384z"
@@ -96,7 +101,7 @@ const navItems = [
         </ul>
       </nav>
 
-      <div class="relative">
+      <div class="relative" ref="sidebarDropDownRef">
         <div
           class="inline-flex gap-2 cursor-pointer items-center"
           @click="toggleDropDown"
@@ -118,8 +123,6 @@ const navItems = [
         <MobileUserMenu class="md:hidden" />
       </div>
     </div>
-
-   
   </aside>
 </template>
 

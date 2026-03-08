@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import TitleBaseLayout from "../layouts/TitleBaseLayout.vue";
+import TitleBase from "./TitleBase.vue";
 
 import { useUserStore } from "../stores/UserStore";
 import { onMounted } from "vue";
@@ -16,7 +16,7 @@ onMounted(handleFetchCurrentUser);
 <template>
   <div class="flex justify-center items-center h-full flex-col gap-4 relative">
     <div class="z-1 flex flex-col justify-center items-center gap-6">
-      <TitleBaseLayout class="text-6xl"> Мой вайб </TitleBaseLayout>
+      <TitleBase size="h1">Мой вайб</TitleBase>
 
       <router-link
         class="bg-(--dark-theme-color-fifth) text-white p-2 rounded-sm"
