@@ -1,18 +1,26 @@
 package kz.alken1t.backend.repository;
 
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotNull;
 import kz.alken1t.backend.entity.Tracks;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
-import org.springframework.web.bind.annotation.PathVariable;
 
+import javax.sound.midi.Track;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface RepositoryTracks extends JpaRepository<Tracks, Long> {
 
     List<Tracks> findAllByAlbumId(Long id);
+
+    @Query(value = """
+    SELECT *
+    FROM tracks
+    WHERE album_id IS NOT NULL
+    ORDER BY random()
+    LIMIT 1
+    """, nativeQuery = true)
+    Optional<Tracks> findRandomTrackWithAlbum();
 
 }

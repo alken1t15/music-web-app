@@ -37,6 +37,7 @@ public class ServicePlaylistTracks {
     private RepositoryPlaylist repositoryPlaylist;
     @Value("${file.path.music}")
     private String music;
+    private final String defaultImg = "default.png";
 
     private final Logger LOGGER = LoggerFactory.getLogger(ServicePlaylistTracks.class);
 
@@ -51,8 +52,13 @@ public class ServicePlaylistTracks {
             } else {
                 LOGGER.warn("Не удалось определить длительность музыки {}", audio);
             }
-
-            Tracks tracks = new Tracks(dto.getTitle(), durationSeconds, audio, image, true);
+            Tracks tracks;
+            if (image == null) {
+                tracks = new Tracks(dto.getTitle(), durationSeconds, audio, defaultImg, true);
+            }
+            else {
+                tracks = new Tracks(dto.getTitle(), durationSeconds, audio, image, true);
+            }
             repositoryTracks.save(tracks);
             LOGGER.info("Была добавлена новая песня: {} пользователем: {} ", tracks.getId(), user.getUsername());
 

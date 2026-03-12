@@ -24,7 +24,6 @@ public class PlaylistTracksAddDT0 {
     @NotNull
     @Schema(type = "string", format = "binary", description = "Сама музыка")
     private MultipartFile audio;
-    @NotNull
     @Schema(type = "string", format = "binary", description = "Фотография для обложки на песни")
     private MultipartFile image;
 }

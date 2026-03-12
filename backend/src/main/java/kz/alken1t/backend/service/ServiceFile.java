@@ -1,16 +1,16 @@
 package kz.alken1t.backend.service;
 
 import kz.alken1t.backend.exception.ErrorFile;
-import kz.alken1t.backend.exception.ErrorMusicFile;
+import lombok.Getter;
+import lombok.Setter;
 import org.apache.commons.math3.util.Pair;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.UrlResource;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.core.io.support.ResourceRegion;
+import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -20,45 +20,132 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
+@Setter
+@Getter
 @Service
 public class ServiceFile {
     @Value("${file.path.img}")
     private String img;
     @Value("${file.path.music}")
     private String music;
+    private static final long CHUNK_SIZE = 1024 * 1024;
     private static final Logger LOGGER = LoggerFactory.getLogger(ServiceFile.class);
-    public ResponseEntity<?> getFile(String filename) throws IOException {
+//    public ResponseEntity<?> getFile(String filename) throws IOException {
+//        int dotIndex = filename.lastIndexOf(".");
+//        if (dotIndex == -1) {
+//            LOGGER.error("Не удалось получить файл из-за проблем с расширением файла");
+//            throw new ErrorFile("Файл без расширения: " + filename);
+//        }
+//
+//        String extension = filename.substring(dotIndex + 1).toLowerCase();
+//        Path path = switch (extension) {
+//            case "mp3" -> Paths.get(music, filename);
+//            case "png", "jpg" -> Paths.get(img, filename);
+//            default -> {
+//                LOGGER.error("Данный формат не поддерживается " + filename);
+//                throw new ErrorFile("Данный формат не поддерживается " + filename);
+//            }
+//        };
+//
+//        if (!Files.exists(path)) {
+//            LOGGER.error("Не найден файл");
+//            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Не был найден файл");
+//        }
+//
+//        Resource resource = new UrlResource(path.toUri());
+//
+//        return ResponseEntity.ok()
+//                .contentType(Files.probeContentType(path) != null ?
+//                        MediaType.parseMediaType(Files.probeContentType(path)) :
+//                        MediaType.APPLICATION_OCTET_STREAM)
+//                .body(resource);
+//
+//    }
+
+    public ResponseEntity<ResourceRegion> streamAudio(String filename, HttpHeaders requestHeaders) throws IOException {
+        Path path = resolveMusicPath(filename);
+
+        Resource resource = new FileSystemResource(path);
+        long contentLength = resource.contentLength();
+
+        MediaType mediaType = Files.probeContentType(path) != null
+                ? MediaType.parseMediaType(Files.probeContentType(path))
+                : MediaType.APPLICATION_OCTET_STREAM;
+
+        ResourceRegion region;
+
+        List<HttpRange> ranges = requestHeaders.getRange();
+
+        if (ranges.isEmpty()) {
+            long rangeLength = Math.min(CHUNK_SIZE, contentLength);
+            region = new ResourceRegion(resource, 0, rangeLength);
+        } else {
+            HttpRange range = ranges.get(0);
+            long start = range.getRangeStart(contentLength);
+            long end = range.getRangeEnd(contentLength);
+            long rangeLength = Math.min(CHUNK_SIZE, end - start + 1);
+            region = new ResourceRegion(resource, start, rangeLength);
+        }
+
+        return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
+                .contentType(mediaType)
+                .header(HttpHeaders.ACCEPT_RANGES, "bytes")
+                .body(region);
+    }
+
+    public ResponseEntity<Resource> getImage(String filename) throws IOException {
+        Path path = resolveImagePath(filename);
+
+        Resource resource = new FileSystemResource(path);
+
+        MediaType mediaType = Files.probeContentType(path) != null
+                ? MediaType.parseMediaType(Files.probeContentType(path))
+                : MediaType.APPLICATION_OCTET_STREAM;
+
+        return ResponseEntity.ok()
+                .contentType(mediaType)
+                .contentLength(resource.contentLength())
+                .body(resource);
+    }
+
+    private Path resolveMusicPath(String filename) {
+        return resolveSafePath(filename, music, Set.of("mp3"));
+    }
+
+    private Path resolveImagePath(String filename) {
+        return resolveSafePath(filename, img, Set.of("png", "jpg", "jpeg"));
+    }
+
+    private Path resolveSafePath(String filename, String baseDir, Set<String> allowedExtensions) {
         int dotIndex = filename.lastIndexOf(".");
         if (dotIndex == -1) {
-            LOGGER.error("Не удалось получить файл из-за проблем с расширением файла");
+            LOGGER.error("Файл без расширения: {}", filename);
             throw new ErrorFile("Файл без расширения: " + filename);
         }
 
         String extension = filename.substring(dotIndex + 1).toLowerCase();
-        Path path = switch (extension) {
-            case "mp3" -> Paths.get(music, filename);
-            case "png", "jpg" -> Paths.get(img, filename);
-            default -> {
-                LOGGER.error("Данный формат не поддерживается " + filename);
-                throw new ErrorFile("Данный формат не поддерживается " + filename);
-            }
-        };
-
-        if (!Files.exists(path)) {
-            LOGGER.error("Не найден файл");
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Не был найден файл");
+        if (!allowedExtensions.contains(extension)) {
+            LOGGER.error("Данный формат не поддерживается: {}", filename);
+            throw new ErrorFile("Данный формат не поддерживается: " + filename);
         }
 
-        Resource resource = new UrlResource(path.toUri());
+        Path basePath = Paths.get(baseDir).toAbsolutePath().normalize();
+        Path filePath = basePath.resolve(filename).normalize();
 
-        return ResponseEntity.ok()
-                .contentType(Files.probeContentType(path) != null ?
-                        MediaType.parseMediaType(Files.probeContentType(path)) :
-                        MediaType.APPLICATION_OCTET_STREAM)
-                .body(resource);
+        if (!filePath.startsWith(basePath)) {
+            LOGGER.error("Попытка выйти за пределы директории: {}", filename);
+            throw new ErrorFile("Некорректный путь к файлу");
+        }
 
+        if (!Files.exists(filePath)) {
+            LOGGER.error("Не найден файл: {}", filename);
+            throw new ErrorFile("Файл не найден: " + filename);
+        }
+
+        return filePath;
     }
 
     public ResponseEntity<String> uploadFile(List<MultipartFile> files) {
@@ -252,4 +339,5 @@ public class ServiceFile {
         }
         return true;
     }
+
 }
