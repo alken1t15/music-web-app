@@ -47,9 +47,15 @@ public class ControllerPlaylistTracks {
         if (!audio.getFirst()) {
             throw new ErrorMusicFile("Не удалось сохранить музыку");
         }
-        Pair<Boolean, String> image = CompletableFuture.supplyAsync(() -> serviceFile.uploadFile(dto.getImage())).join();
-        if (!image.getFirst()) {
-            throw new ErrorImgFile("Не удалось сохранить изображение");
+        Pair<Boolean, String> image;
+        if (dto.getImage().isEmpty() || dto.getImage()==null) {
+            image =  new Pair<>(true,null);
+        }
+        else {
+            image = CompletableFuture.supplyAsync(() -> serviceFile.uploadFile(dto.getImage())).join();
+            if (!image.getFirst()) {
+                throw new ErrorImgFile("Не удалось сохранить изображение");
+            }
         }
         User user = serviceUser.getUserFromAuthentication();
         return servicePlaylistTracks.addNewTrack(dto, audio.getSecond(), image.getSecond(), user);

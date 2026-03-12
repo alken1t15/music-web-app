@@ -25,4 +25,9 @@ public class ServiceTracks {
         }
         return tracksDTO;
     }
+
+    public TracksDTO getRandomMusic() {
+        Tracks track = repositoryTracks.findRandomTrackWithAlbum().orElse(null);
+        return new TracksDTO(track.getId(), track.getTitle(), track.getDurationSec(), track.getAudioUrl(), track.getCoverUrl());
+    }
 }

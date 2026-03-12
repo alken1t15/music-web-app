@@ -12,6 +12,8 @@ import jakarta.validation.constraints.NotBlank;
 import kz.alken1t.backend.service.ServiceFile;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.ResourceRegion;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -28,14 +30,27 @@ import java.util.List;
 public class ControllerFile {
     private final ServiceFile serviceFile;
 
-    @GetMapping("/get/{filename:.+}")
-    @Operation(summary = "Получение файла", description = "Получение музыки или картинки")
+    @GetMapping("/audio/{filename:.+}")
+    @Operation(summary = "Получение музыки", description = "Получение музыки")
+    @SecurityRequirement(name = "JWT")
+    @ApiResponse(responseCode = "403", description = "Отказано в доступе")
+    @ApiResponse(responseCode = "404", description = "Файл не найден")
+    @ApiResponse(responseCode = "206", description = "Кусок файла")
+    public ResponseEntity<ResourceRegion> streamAudio(
+            @Valid @NotBlank @PathVariable String filename,
+            @RequestHeader HttpHeaders requestHeaders
+    ) throws IOException {
+        return serviceFile.streamAudio(filename, requestHeaders);
+    }
+
+    @GetMapping("/image/{filename:.+}")
+    @Operation(summary = "Получение фотографии", description = "Получение фотографии")
     @SecurityRequirement(name = "JWT")
     @ApiResponse(responseCode = "403", description = "Отказано в доступе")
     @ApiResponse(responseCode = "404", description = "Файл не найден")
     @ApiResponse(responseCode = "200", description = "Файл найден")
-    public ResponseEntity<?> getImage(@Valid @PathVariable @NotBlank @Parameter(description = "Название файла с расширением", required = true, example = "favorite.png") String filename) throws IOException {
-        return serviceFile.getFile(filename);
+    public ResponseEntity<Resource> getImage(@Valid @PathVariable @NotBlank @Parameter(description = "Название файла с расширением", required = true, example = "favorite.png") String filename) throws IOException {
+        return serviceFile.getImage(filename);
     }
 
     @Operation(summary = "Добавление файла", description = "Добавление музыки или картинки")
