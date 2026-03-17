@@ -48,7 +48,7 @@ public class ControllerPlaylistTracks {
             throw new ErrorMusicFile("Не удалось сохранить музыку");
         }
         Pair<Boolean, String> image;
-        if (dto.getImage().isEmpty() || dto.getImage()==null) {
+        if (dto.getImage()==null || dto.getImage().isEmpty()) {
             image =  new Pair<>(true,null);
         }
         else {
