@@ -74,16 +74,16 @@ public class ServicePlaylist {
     public ResponseEntity<?> editPlayList(@Valid PlaylistEditDTO dto, User user, String image) {
         Playlists playlist = repositoryplaylist.findByUserIdAndId(user.getId(), dto.getId()).orElse(null);
         if (playlist != null) {
+            Playlists playlistCheck = repositoryplaylist.findByUserIdAndTitle(user.getId(), dto.getTitle());
+            if (playlistCheck != null && !playlistCheck.getId().equals(playlist.getId())) {
+                return ResponseEntity.status(HttpStatus.CONFLICT).body("Плейлист с таким названием уже есть");
+            }
             playlist.setTitle(dto.getTitle());
             playlist.setIsPublic(dto.getIsPublic());
             if (image != null) {
                 playlist.setCoverUrl(image);
             }
             playlist.setCreatedAt(LocalDate.now());
-            Playlists playlistCheck = repositoryplaylist.findByUserIdAndTitle(user.getId(), dto.getTitle());
-            if (playlistCheck != null) {
-                return ResponseEntity.status(HttpStatus.CONFLICT).body("Плейлист с таким названием уже есть");
-            }
             repositoryplaylist.save(playlist);
             return ResponseEntity.ok("Плейлист изменен успешно");
         }
@@ -100,15 +100,18 @@ public class ServicePlaylist {
 
     public ResponseEntity<?> findMusicInPlayList(@Valid PlayListMusicFindDTO dto, User user) {
         Playlists playlists = findById(dto.getId());
+        if (playlists == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Плейлист не был найден по id");
+        }
         Boolean isPublic = playlists.getIsPublic();
         if (!isPublic && !playlists.getUser().getId().equals(user.getId())) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body("Поиск песни в не публичном плейлисте, который не принадлежит пользователю");
         }
         List<PlaylistTracks> tracks;
         if (isPublic) {
-            tracks = repositoryplaylisttracks.findByPlaylistIdAndTrackTittleIfNotPublic(dto.getId(), user.getId(), dto.getTitle());
-        } else {
             tracks = repositoryplaylisttracks.findByPlaylistIdAndTrackTittle(dto.getId(), dto.getTitle());
+        } else {
+            tracks = repositoryplaylisttracks.findByPlaylistIdAndTrackTittleIfNotPublic(dto.getId(), user.getId(), dto.getTitle());
         }
         if (tracks.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Не был найден трек по названию: " + dto.getTitle());

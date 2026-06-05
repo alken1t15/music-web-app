@@ -5,7 +5,6 @@ import kz.alken1t.backend.entity.PlaylistTracks;
 import kz.alken1t.backend.entity.Playlists;
 import kz.alken1t.backend.entity.Tracks;
 import kz.alken1t.backend.entity.User;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
@@ -13,11 +12,12 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Arrays;
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 @DataJpaTest
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.ANY)
 public class RepositoryPlaylistTracksTest {
     @Resource
     private RepositoryPlaylistTracks repositoryPlaylistTracks;
@@ -83,7 +83,7 @@ public class RepositoryPlaylistTracksTest {
         User user = repositoryUser.findByEmail("test1@mail.ru").orElseThrow();
         Playlists playlists = repositoryPlaylists.findByTitleAndUser("Favorite", user);
         Boolean isFalse = repositoryPlaylistTracks.findByPlaylistIsPublic(playlists.getId());
-        Assertions.assertFalse(isFalse);
+        assertThat(isFalse).isFalse();
     }
 
     @Test
@@ -91,7 +91,7 @@ public class RepositoryPlaylistTracksTest {
         User user = repositoryUser.findByEmail("test1@mail.ru").orElseThrow();
         Playlists playlists = repositoryPlaylists.findByTitleAndUser("Fonk", user);
         Boolean isTrue = repositoryPlaylistTracks.findByPlaylistIsPublic(playlists.getId());
-        Assertions.assertTrue(isTrue);
+        assertThat(isTrue).isTrue();
     }
 
     @Test
@@ -99,7 +99,8 @@ public class RepositoryPlaylistTracksTest {
         User user = repositoryUser.findByEmail("test1@mail.ru").orElseThrow();
         Playlists playlists = repositoryPlaylists.findByTitleAndUser("Favorite", user);
         List<PlaylistTracks> playlistTracks = repositoryPlaylistTracks.findByPlaylistIdAndTrackTittleIfNotPublic(playlists.getId(), user.getId(), "Taylor");
-        Assertions.assertEquals("Taylor", playlistTracks.get(0).getTrack().getTitle());
+        assertThat(playlistTracks).hasSize(1);
+        assertThat(playlistTracks.get(0).getTrack().getTitle()).isEqualTo("Taylor");
     }
 
     @Test
@@ -108,7 +109,20 @@ public class RepositoryPlaylistTracksTest {
         User user2 = repositoryUser.findByEmail("test2@mail.ru").orElseThrow();
         Playlists playlists = repositoryPlaylists.findByTitleAndUser("Favorite", user2);
         List<PlaylistTracks> playlistTracks = repositoryPlaylistTracks.findByPlaylistIdAndTrackTittleIfNotPublic(playlists.getId(), user.getId(), "Taylor");
-        Assertions.assertEquals(0, playlistTracks.size());
+        assertThat(playlistTracks).isEmpty();
+    }
+
+    @Test
+    public void findByPlaylistIdAndTrackTittleFindsTracksInPublicPlaylistWithoutUserFilter() {
+        User user = repositoryUser.findByEmail("test1@mail.ru").orElseThrow();
+        Playlists playlists = repositoryPlaylists.findByTitleAndUser("Fonk", user);
+
+        List<PlaylistTracks> playlistTracks = repositoryPlaylistTracks.findByPlaylistIdAndTrackTittle(playlists.getId(), "jmar");
+
+        assertThat(playlistTracks)
+                .hasSize(1)
+                .extracting(track -> track.getTrack().getTitle())
+                .containsExactly("Jmar");
     }
 
 }

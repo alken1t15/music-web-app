@@ -171,17 +171,17 @@ public class ServiceFile {
                     LOGGER.warn("Имя файла пусто");
                     continue;
                 }
-                String[] temp = filename.split("\\.");
-                filename = temp[0] + (int) (Math.random() * 100000) + 1 + filename.hashCode() + "." + temp[1];
-
                 int dotIndex = filename.lastIndexOf(".");
-                if (dotIndex == -1) {
+                if (dotIndex == -1 || dotIndex == filename.length() - 1) {
                     errorMessages.add("Файл без расширения: " + filename);
                     LOGGER.error("Не удалось получить файл из-за проблем с расширением файла");
                     continue;
                 }
 
                 String extension = filename.substring(dotIndex + 1).toLowerCase();
+                String baseName = filename.substring(0, dotIndex);
+                int suffix = (int) (Math.random() * 100000) + 1;
+                filename = baseName + suffix + filename.hashCode() + "." + extension;
                 Path uploadPath;
 
                 switch (extension) {
@@ -257,17 +257,17 @@ public class ServiceFile {
                 LOGGER.warn("Попытка сохранение пустого файла");
                 return new Pair<>(false, "");
             }
-            String[] temp = filename.split("\\.");
-            UUID uuid = UUID.randomUUID();
-            filename = temp[0] + uuid.toString() + "." + temp[1];
 
             int dotIndex = filename.lastIndexOf(".");
-            if (dotIndex == -1) {
+            if (dotIndex == -1 || dotIndex == filename.length() - 1) {
                 LOGGER.warn("Отсутствует расширение у файла");
                 return new Pair<>(false, "");
             }
 
             String extension = filename.substring(dotIndex + 1).toLowerCase();
+            String baseName = filename.substring(0, dotIndex);
+            UUID uuid = UUID.randomUUID();
+            filename = baseName + uuid + "." + extension;
             Path uploadPath;
 
             switch (extension) {

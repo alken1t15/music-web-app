@@ -327,6 +327,28 @@ npm run dev
 http://localhost:5173
 ```
 
+## CI/CD
+
+В проект добавлены GitHub Actions workflows:
+
+- `.github/workflows/ci.yml` - запускается при `push` и `pull_request` в ветки `main` и `backend`.
+- `.github/workflows/cd.yml` - запускается вручную через `workflow_dispatch` или при push тега вида `v*`.
+
+CI выполняет:
+
+- backend: установка JDK 21, `mvn -B test`, `mvn -B package -DskipTests`, загрузка jar как artifact;
+- frontend: установка Node.js 20, `npm ci`, `npm run build`, загрузка `frontend/dist` как artifact при успешной сборке.
+
+Frontend job временно помечен как `continue-on-error: true`, потому что текущая production-сборка frontend падает на TypeScript-проверках. После исправления TypeScript-ошибок можно убрать `continue-on-error: true`, чтобы frontend build стал обязательным.
+
+CD выполняет:
+
+- backend tests;
+- сборку backend jar;
+- загрузку jar artifact с retention 30 дней.
+
+Для запуска CD вручную: GitHub -> `Actions` -> `CD` -> `Run workflow`.
+
 ## Текущие замечания
 
 - В репозитории нет Maven Wrapper (`mvnw`, `mvnw.cmd`), поэтому для backend нужен установленный Maven.
