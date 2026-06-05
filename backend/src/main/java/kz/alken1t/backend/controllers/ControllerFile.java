@@ -30,6 +30,9 @@ import java.util.List;
 public class ControllerFile {
     private final ServiceFile serviceFile;
 
+    /**
+     * Streams mp3 files in byte ranges so the frontend player can seek inside audio.
+     */
     @GetMapping("/audio/{filename:.+}")
     @Operation(summary = "Получение музыки", description = "Получение музыки")
     @SecurityRequirement(name = "JWT")
@@ -43,6 +46,9 @@ public class ControllerFile {
         return serviceFile.streamAudio(filename, requestHeaders);
     }
 
+    /**
+     * Returns stored cover/user images by filename.
+     */
     @GetMapping("/image/{filename:.+}")
     @Operation(summary = "Получение фотографии", description = "Получение фотографии")
     @SecurityRequirement(name = "JWT")
@@ -53,6 +59,9 @@ public class ControllerFile {
         return serviceFile.getImage(filename);
     }
 
+    /**
+     * Uploads one or more files through multipart/form-data.
+     */
     @Operation(summary = "Добавление файла", description = "Добавление музыки или картинки")
     @SecurityRequirement(name = "JWT")
     @ApiResponse(responseCode = "403", description = "Отказано в доступе")

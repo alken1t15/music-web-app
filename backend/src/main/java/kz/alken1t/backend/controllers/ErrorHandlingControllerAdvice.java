@@ -17,6 +17,9 @@ import java.util.stream.Collectors;
 @ControllerAdvice
 public class ErrorHandlingControllerAdvice {
 
+    /**
+     * Handles validation errors thrown by constraints on request parameters and path variables.
+     */
     @ResponseBody
     @ExceptionHandler(ConstraintViolationException.class)
     @ApiResponse(description = "Были отправлены не корректные данные",responseCode = "400")
@@ -35,6 +38,9 @@ public class ErrorHandlingControllerAdvice {
         return new ValidationErrorResponse(violations);
     }
 
+    /**
+     * Handles validation errors from request bodies and form DTOs.
+     */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ApiResponse(description = "Были отправлены не корректные данные",responseCode = "400")
     @ResponseStatus(HttpStatus.BAD_REQUEST)
@@ -48,6 +54,9 @@ public class ErrorHandlingControllerAdvice {
         return new ValidationErrorResponse(violations);
     }
 
+    /**
+     * Converts image upload errors into a field-level API response.
+     */
     @ExceptionHandler(ErrorImgFile.class)
     @ApiResponse(description = "Были отправлены не корректные данные",responseCode = "409")
     @ResponseStatus(HttpStatus.CONFLICT)
@@ -60,6 +69,9 @@ public class ErrorHandlingControllerAdvice {
         return new ValidationErrorResponse(violations);
     }
 
+    /**
+     * Converts audio upload errors into a field-level API response.
+     */
     @ExceptionHandler(ErrorMusicFile.class)
     @ApiResponse(description = "Были отправлены не корректные данные",responseCode = "409")
     @ResponseStatus(HttpStatus.CONFLICT)
@@ -72,6 +84,9 @@ public class ErrorHandlingControllerAdvice {
         return new ValidationErrorResponse(violations);
     }
 
+    /**
+     * Converts audio metadata processing errors into a field-level API response.
+     */
     @ExceptionHandler(ErrorMusicTime.class)
     @ApiResponse(description = "Были отправлены не корректные данные",responseCode = "400")
     @ResponseStatus(HttpStatus.BAD_REQUEST)
@@ -84,6 +99,9 @@ public class ErrorHandlingControllerAdvice {
         return new ValidationErrorResponse(violations);
     }
 
+    /**
+     * Converts common file access errors into a field-level API response.
+     */
     @ExceptionHandler(ErrorFile.class)
     @ApiResponse(description = "Были отправлены не корректные данные",responseCode = "400")
     @ResponseStatus(HttpStatus.BAD_REQUEST)
@@ -96,6 +114,9 @@ public class ErrorHandlingControllerAdvice {
         return new ValidationErrorResponse(violations);
     }
 
+    /**
+     * Returns the exact registration field that failed uniqueness checks.
+     */
     @ExceptionHandler(ErrorRegistration.class)
     @ApiResponse(description = "Были отправлены данные которые используются",responseCode = "409")
     @ResponseStatus(HttpStatus.CONFLICT)

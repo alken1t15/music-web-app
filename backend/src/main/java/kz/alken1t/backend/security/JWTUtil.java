@@ -25,6 +25,10 @@ public class JWTUtil {
     @Value("${jwt.time}")
     private long expirationTime;
 
+    /**
+     * Builds the HMAC key used for signing and validating tokens.
+     * HS256 requires a sufficiently long secret, so the length is checked before signing.
+     */
     private SecretKey getSecretKey() {
         if (secret == null || secret.length() < 32) {
             throw new RuntimeException("Secret key is too short");
@@ -32,6 +36,10 @@ public class JWTUtil {
         return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
+    /**
+     * Generates a JWT for authenticated user details.
+     * Username and authorities are stored as claims for later request authentication.
+     */
     public String generateToken(UserDetails userDetails) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("username", userDetails.getUsername());
@@ -54,6 +62,9 @@ public class JWTUtil {
                 .compact();
     }
 
+    /**
+     * Parses and validates token signature before returning claims.
+     */
     private Claims getClaimsFromToken(String token) {
         try {
             return Jwts.parser()
@@ -66,6 +77,9 @@ public class JWTUtil {
         }
     }
 
+    /**
+     * Extracts a specific claim using the provided resolver function.
+     */
     public <T> T getClaimsFromToken(String token, Function<Claims, T> claimsResolver) {
         final Claims claims = getClaimsFromToken(token);
         return claimsResolver.apply(claims);
@@ -83,6 +97,9 @@ public class JWTUtil {
         return getClaimsFromToken(token, Claims::getExpiration);
     }
 
+    /**
+     * Token is valid only when it belongs to the requested user and is not expired.
+     */
     public Boolean validateToken(String token, UserDetails userDetails) {
         try {
             final String username = getUsernameFromToken(token);

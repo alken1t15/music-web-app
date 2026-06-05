@@ -34,6 +34,9 @@ public class ControllerPlaylist {
     private final ServiceUser serviceuser;
     private final ServiceFile servicefile;
 
+    /**
+     * Returns playlist information and track list by playlist id.
+     */
     @GetMapping("/{id}")
     @SecurityRequirement(name = "JWT")
     @Operation(summary = "Получение плейлиста", description = "Получение всех песен из плейлиста")
@@ -44,6 +47,9 @@ public class ControllerPlaylist {
         return serviceplaylist.getPlayListById(id);
     }
 
+    /**
+     * Creates a playlist and stores its cover image before saving playlist metadata.
+     */
     @PostMapping(path= "/create", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @SecurityRequirement(name = "JWT")
     @Operation(summary = "Создание плейлиста", description = "Создание плейлиста")
@@ -60,6 +66,10 @@ public class ControllerPlaylist {
         return serviceplaylist.createPlayList(dto, user, upload.getSecond());
     }
 
+    /**
+     * Updates playlist metadata owned by the current user.
+     * A new cover image is optional.
+     */
     @PutMapping(path = "/edit",consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @SecurityRequirement(name = "JWT")
     @Operation(summary = "Редактирование плейлиста", description = "Редактирование плейлиста")
@@ -80,6 +90,9 @@ public class ControllerPlaylist {
         }
     }
 
+    /**
+     * Deletes only playlists owned by the current user and removes the cover file first.
+     */
     @DeleteMapping("/delete/{id}")
     @SecurityRequirement(name = "JWT")
     @Operation(summary = "Удаление плейлиста", description = "Удаление плейлиста")
@@ -101,6 +114,9 @@ public class ControllerPlaylist {
         return serviceplaylist.deletePlayList(playlists);
     }
 
+    /**
+     * Searches tracks by title inside a playlist while respecting public/private access rules.
+     */
     @PostMapping("/find")
     @SecurityRequirement(name = "JWT")
     @Operation(summary = "Поиск песни в плейлисте по названию", description = "Поиск песни в выбранном плейлисте по названию песни")

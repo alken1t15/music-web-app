@@ -33,38 +33,12 @@ public class ServiceFile {
     private String music;
     private static final long CHUNK_SIZE = 1024 * 1024;
     private static final Logger LOGGER = LoggerFactory.getLogger(ServiceFile.class);
-//    public ResponseEntity<?> getFile(String filename) throws IOException {
-//        int dotIndex = filename.lastIndexOf(".");
-//        if (dotIndex == -1) {
-//            LOGGER.error("Не удалось получить файл из-за проблем с расширением файла");
-//            throw new ErrorFile("Файл без расширения: " + filename);
-//        }
-//
-//        String extension = filename.substring(dotIndex + 1).toLowerCase();
-//        Path path = switch (extension) {
-//            case "mp3" -> Paths.get(music, filename);
-//            case "png", "jpg" -> Paths.get(img, filename);
-//            default -> {
-//                LOGGER.error("Данный формат не поддерживается " + filename);
-//                throw new ErrorFile("Данный формат не поддерживается " + filename);
-//            }
-//        };
-//
-//        if (!Files.exists(path)) {
-//            LOGGER.error("Не найден файл");
-//            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Не был найден файл");
-//        }
-//
-//        Resource resource = new UrlResource(path.toUri());
-//
-//        return ResponseEntity.ok()
-//                .contentType(Files.probeContentType(path) != null ?
-//                        MediaType.parseMediaType(Files.probeContentType(path)) :
-//                        MediaType.APPLICATION_OCTET_STREAM)
-//                .body(resource);
-//
-//    }
 
+    /**
+     * Streams audio by HTTP Range requests.
+     * Browser audio players request small byte ranges, so the method returns ResourceRegion
+     * instead of the whole file and keeps memory usage stable for large mp3 files.
+     */
     public ResponseEntity<ResourceRegion> streamAudio(String filename, HttpHeaders requestHeaders) throws IOException {
         Path path = resolveMusicPath(filename);
 
@@ -79,6 +53,7 @@ public class ServiceFile {
 
         List<HttpRange> ranges = requestHeaders.getRange();
 
+        // If the client did not request a range, send only the first chunk.
         if (ranges.isEmpty()) {
             long rangeLength = Math.min(CHUNK_SIZE, contentLength);
             region = new ResourceRegion(resource, 0, rangeLength);
@@ -96,6 +71,10 @@ public class ServiceFile {
                 .body(region);
     }
 
+    /**
+     * Returns image files from the configured image directory.
+     * Path validation is delegated to resolveImagePath to prevent directory traversal.
+     */
     public ResponseEntity<Resource> getImage(String filename) throws IOException {
         Path path = resolveImagePath(filename);
 
@@ -119,6 +98,10 @@ public class ServiceFile {
         return resolveSafePath(filename, img, Set.of("png", "jpg", "jpeg"));
     }
 
+    /**
+     * Builds a normalized path inside the expected storage directory.
+     * The startsWith check blocks filenames such as ../secret.txt from escaping baseDir.
+     */
     private Path resolveSafePath(String filename, String baseDir, Set<String> allowedExtensions) {
         int dotIndex = filename.lastIndexOf(".");
         if (dotIndex == -1) {
@@ -148,6 +131,10 @@ public class ServiceFile {
         return filePath;
     }
 
+    /**
+     * Uploads several files and returns a human-readable report with successful
+     * and failed files. Used for endpoints where partial success is acceptable.
+     */
     public ResponseEntity<String> uploadFile(List<MultipartFile> files) {
         if (files == null || files.isEmpty()) {
             LOGGER.warn("Не были отправлены файлы для обработки их");
@@ -240,6 +227,10 @@ public class ServiceFile {
     }
 
 
+    /**
+     * Uploads one file and returns Pair(success, savedFilename).
+     * Services use the saved filename to store links in database entities.
+     */
     public Pair<Boolean, String> uploadFile(MultipartFile file) {
         if (file == null) {
             LOGGER.warn("Попытка сохранение пустого файла");
@@ -304,6 +295,10 @@ public class ServiceFile {
         }
     }
 
+    /**
+     * Deletes a previously uploaded image or audio file.
+     * Unsupported extensions are rejected before touching the filesystem.
+     */
     public Boolean deleteFile(String filename) {
         int dotIndex = filename.lastIndexOf(".");
         if (dotIndex == -1) {

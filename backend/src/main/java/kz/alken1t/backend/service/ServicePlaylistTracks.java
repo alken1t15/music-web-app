@@ -41,6 +41,10 @@ public class ServicePlaylistTracks {
 
     private final Logger LOGGER = LoggerFactory.getLogger(ServicePlaylistTracks.class);
 
+    /**
+     * Creates a user-uploaded track and immediately attaches it to one of the user's playlists.
+     * Apache Tika is used to read mp3 metadata and calculate track duration.
+     */
     public ResponseEntity<?> addNewTrack(@Valid PlaylistTracksAddDT0 dto, String audio, String image, User user) {
         try (FileInputStream input = new FileInputStream(music + audio)) {
             Metadata md = new Metadata();
@@ -62,6 +66,7 @@ public class ServicePlaylistTracks {
             repositoryTracks.save(tracks);
             LOGGER.info("Была добавлена новая песня: {} пользователем: {} ", tracks.getId(), user.getUsername());
 
+            // The uploaded track must be attached only to a playlist owned by the current user.
             Playlists playlist = repositoryPlaylist.findByUserIdAndId(user.getId(), dto.getId()).orElse(null);
             if (playlist == null) {
                 LOGGER.warn("Не удалось сохранить добавленный трек в нужный плейлист {} ", dto.getId());
@@ -76,6 +81,10 @@ public class ServicePlaylistTracks {
         return ResponseEntity.ok().build();
     }
 
+    /**
+     * Adds an existing track to the current user's playlist.
+     * Duplicate playlist-track links are rejected to keep the playlist clean.
+     */
     public ResponseEntity<?> addNewTrackInPlayList(@Valid @RequestBody PlayListTrackAddMusicDTO dto, User user) {
         Playlists playlist = repositoryPlaylist.findByUserIdAndId(user.getId(), dto.getIdPlayList()).orElse(null);
         if (playlist == null) {

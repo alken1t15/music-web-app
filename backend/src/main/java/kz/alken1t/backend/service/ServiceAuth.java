@@ -28,6 +28,13 @@ public class ServiceAuth {
     @Resource
     private PasswordEncoder passwordEncoder;
 
+    @Resource
+    private ServiceIdenticon serviceIdenticon;
+
+    /**
+     * Registers a new user and creates the default "Favorite" playlist.
+     * Email and username are checked separately so the API can return field-specific validation errors.
+     */
     public ResponseEntity<String> register(UserRegisterDTO userAuthDTO) {
         userAuthDTO.setPassword(passwordEncoder.encode(userAuthDTO.getPassword()));
         User userIsHave = repositoryUser.findByEmail(userAuthDTO.getEmail()).orElse(null);
@@ -40,9 +47,12 @@ public class ServiceAuth {
             LOGGER.warn("Попытка регистрации нового пользователя с занятым username {}", userAuthDTO.getUsername());
             throw new ErrorRegistration("Такой username уже занят","username");
         }
-        User user = new User(userAuthDTO.getUsername(), userAuthDTO.getPassword(), "user", userAuthDTO.getEmail(), userAuthDTO.getBirthdate(), userAuthDTO.getCountry(),"favorite.png");
+        String avatar = serviceIdenticon.createUserIdenticon(userAuthDTO.getUsername(), userAuthDTO.getEmail());
+        User user = new User(userAuthDTO.getUsername(), userAuthDTO.getPassword(), "user", userAuthDTO.getEmail(), userAuthDTO.getBirthdate(), userAuthDTO.getCountry(), avatar);
         user.setCreatedAt(LocalDate.now());
         repositoryUser.save(user);
+
+        // Every new account starts with a private default playlist for favorite tracks.
         Playlists playlist = new Playlists("Favorite", false, "favorite.png", LocalDate.now(), user);
         repositoryPlaylists.save(playlist);
         LOGGER.info("Зарегистрирован новый пользователь c username: {}", userAuthDTO.getUsername());

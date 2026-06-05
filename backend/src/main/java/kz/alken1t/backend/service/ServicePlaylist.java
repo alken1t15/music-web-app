@@ -31,14 +31,25 @@ public class ServicePlaylist {
 
     private final Logger LOGGER = LoggerFactory.getLogger(ServicePlaylist.class);
 
+    /**
+     * Finds a playlist by id without checking the owner.
+     * Use this method for public read operations where ownership is checked separately.
+     */
     public Playlists findById(long id) {
         return repositoryplaylist.findById(id).orElse(null);
     }
 
+    /**
+     * Finds a playlist that belongs to the given user.
+     * This method is used by write operations to prevent editing another user's playlist.
+     */
     public Playlists findByIdAndUserId(long id,User user) {
         return repositoryplaylist.findByUserIdAndId(user.getId(),id).orElse(null);
     }
 
+    /**
+     * Loads playlist details together with its tracks and maps entities to DTOs.
+     */
     public ResponseEntity<?> getPlayListById(@Valid @NotNull @Min(0) Long id) {
         Playlists playlist = findById(id);
         if (playlist == null) {
@@ -59,6 +70,10 @@ public class ServicePlaylist {
         return ResponseEntity.ok(playlistDTO);
     }
 
+    /**
+     * Creates a playlist for the current user.
+     * Playlist titles are unique only inside one user's collection.
+     */
     public ResponseEntity<?> createPlayList(@Valid PlaylistCreateDTO dto, User user, String second) {
         Playlists playlist = repositoryplaylist.findByUserIdAndTitle(user.getId(), dto.getTitle());
         if (playlist == null) {
@@ -71,6 +86,10 @@ public class ServicePlaylist {
         }
     }
 
+    /**
+     * Edits only playlists owned by the current user.
+     * If a new cover is not passed, the old cover remains unchanged.
+     */
     public ResponseEntity<?> editPlayList(@Valid PlaylistEditDTO dto, User user, String image) {
         Playlists playlist = repositoryplaylist.findByUserIdAndId(user.getId(), dto.getId()).orElse(null);
         if (playlist != null) {
@@ -90,6 +109,9 @@ public class ServicePlaylist {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Не был найден такой плейлист у пользователя");
     }
 
+    /**
+     * Deletes a playlist entity that was already resolved by controller/service code.
+     */
     public ResponseEntity<?> deletePlayList(Playlists playlist) {
         if (playlist != null) {
             repositoryplaylist.delete(playlist);
@@ -98,6 +120,10 @@ public class ServicePlaylist {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Не был найден плейлист у пользователя для удаления");
     }
 
+    /**
+     * Searches tracks inside a playlist.
+     * Private playlists are searchable only by the owner, public playlists are searchable by any authenticated user.
+     */
     public ResponseEntity<?> findMusicInPlayList(@Valid PlayListMusicFindDTO dto, User user) {
         Playlists playlists = findById(dto.getId());
         if (playlists == null) {
@@ -107,6 +133,8 @@ public class ServicePlaylist {
         if (!isPublic && !playlists.getUser().getId().equals(user.getId())) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body("Поиск песни в не публичном плейлисте, который не принадлежит пользователю");
         }
+
+        // Public and private playlists use different repository queries because private search must include owner id.
         List<PlaylistTracks> tracks;
         if (isPublic) {
             tracks = repositoryplaylisttracks.findByPlaylistIdAndTrackTittle(dto.getId(), dto.getTitle());
@@ -127,6 +155,10 @@ public class ServicePlaylist {
         return new ResponseEntity<>(tracksDTO, HttpStatus.OK);
     }
 
+    /**
+     * Returns a lightweight playlist DTO by id.
+     * Used by saved-playlist mapping to avoid exposing JPA entities outside the service layer.
+     */
     public PlaylistDTO findByPlaylistId(Long id) {
         Playlists playlist = repositoryplaylist.findById(id).orElse(null);
         if (playlist == null) {
@@ -136,7 +168,11 @@ public class ServicePlaylist {
     }
 
 
+    /**
+     * Returns all playlists created by the user sorted by creation date.
+     */
     public List<PlaylistDTO> findByAllPlaylistUser(User user) {
+        // Repository implementations and tests may return immutable lists, so sort a mutable copy.
         List<Playlists> playlists = new ArrayList<>(repositoryplaylist.findAllByUserId(user.getId()));
         if (playlists.isEmpty()) {
             return null;

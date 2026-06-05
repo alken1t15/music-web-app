@@ -38,6 +38,9 @@ class ServiceAuthTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private ServiceIdenticon serviceIdenticon;
+
     @InjectMocks
     private ServiceAuth serviceAuth;
 
@@ -47,6 +50,7 @@ class ServiceAuthTest {
         when(passwordEncoder.encode("raw-password")).thenReturn("encoded-password");
         when(repositoryUser.findByEmail("alex@mail.ru")).thenReturn(Optional.empty());
         when(repositoryUser.findByUsername("alex")).thenReturn(Optional.empty());
+        when(serviceIdenticon.createUserIdenticon("alex", "alex@mail.ru")).thenReturn("identicon-alex.png");
 
         ResponseEntity<String> response = serviceAuth.register(dto);
 
@@ -57,7 +61,7 @@ class ServiceAuthTest {
         verify(repositoryUser).save(userCaptor.capture());
         assertThat(userCaptor.getValue().getPassword()).isEqualTo("encoded-password");
         assertThat(userCaptor.getValue().getRole()).isEqualTo("user");
-        assertThat(userCaptor.getValue().getImage()).isEqualTo("favorite.png");
+        assertThat(userCaptor.getValue().getImage()).isEqualTo("identicon-alex.png");
 
         ArgumentCaptor<Playlists> playlistCaptor = ArgumentCaptor.forClass(Playlists.class);
         verify(repositoryPlaylist).save(playlistCaptor.capture());

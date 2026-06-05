@@ -26,6 +26,10 @@ public class ControllerSecurity {
     private final UserDetailsServiceImpl userDetailsService;
 
 
+    /**
+     * Public endpoint for account creation.
+     * Validation errors and duplicate email/username errors are formatted by ControllerAdvice.
+     */
     @PostMapping("/register")
     @Operation(summary = "Регистрация пользователя", description = "Позволяет зарегистрировать пользователя")
     @ApiResponse(responseCode = "403", description = "Были отправлены неверные данные")
@@ -35,6 +39,10 @@ public class ControllerSecurity {
         return serviceAuth.register(user);
     }
 
+    /**
+     * Public login endpoint.
+     * Spring Security verifies credentials first; JWT is generated only after successful authentication.
+     */
     @PostMapping("/authenticate")
     @Operation(summary = "Авторизация пользователя", description = "Позволяет получить токен")
     @ApiResponse(responseCode = "403", description = "Были отправлены неверные данные")

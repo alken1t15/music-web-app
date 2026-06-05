@@ -23,6 +23,10 @@ public class SecurityConfig {
     @Resource
     private JWTFilter filter;
 
+    /**
+     * Configures stateless JWT authentication.
+     * Register, login and Swagger endpoints remain public; all application endpoints require authentication.
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, CustomAuthEntryPoint entryPoint) throws Exception {
         return http
@@ -32,16 +36,23 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // JWTFilter must run before username/password authentication to fill SecurityContext from token.
                 .addFilterBefore(filter, UsernamePasswordAuthenticationFilter.class)
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(entryPoint))
                 .build();
     }
 
+    /**
+     * Password encoder used for registration and login password verification.
+     */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
+    /**
+     * Exposes Spring Security AuthenticationManager for the login controller/service.
+     */
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
         return configuration.getAuthenticationManager();

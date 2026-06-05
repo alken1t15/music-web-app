@@ -44,6 +44,10 @@ public class ServiceSavedPlaylists {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ServiceSavedPlaylists.class);
 
+    /**
+     * Adds another user's playlist to the current user's saved collection.
+     * Duplicate saved playlist records are rejected.
+     */
     public ResponseEntity<?> addNewPlaylist(@Valid SavedPlaylistUserDTO savedPlaylistUserDTO, User user) {
         Playlists playlists = repositoryPlaylist.findById(savedPlaylistUserDTO.getIdPlaylist()).orElse(null);
         if (playlists == null) {
@@ -61,6 +65,10 @@ public class ServiceSavedPlaylists {
         return ResponseEntity.ok().build();
     }
 
+    /**
+     * Adds an album to the current user's saved collection.
+     * The same album cannot be saved twice by one user.
+     */
     public ResponseEntity<?> addNewAlbum(@Valid SavedAlbumUserDTO savedAlbumUserDTO, User user) {
         Albums album = repositoryAlbum.findById(savedAlbumUserDTO.getIdAlbum()).orElse(null);
         if (album == null) {
@@ -78,7 +86,11 @@ public class ServiceSavedPlaylists {
         return ResponseEntity.ok().build();
     }
 
+    /**
+     * Returns saved playlists ordered by the date when the user saved them.
+     */
     public List<PlaylistDTO> findByPlaylist(User user) {
+        // Sort a mutable copy: mocked repositories and some callers can provide immutable lists.
         List<SavedPlaylists> playlists = new ArrayList<>(repositorySavedPlaylists.findAllByUserIdAndPlaylistNotNull(user.getId()));
         playlists.sort(Comparator.comparing(SavedPlaylists::getCreatedAt));
         if (playlists.isEmpty()) {
@@ -91,7 +103,11 @@ public class ServiceSavedPlaylists {
         return playlistDTOList;
     }
 
+    /**
+     * Returns saved albums ordered by the date when the user saved them.
+     */
     public List<AlbumDTO> findByAlbum(User user) {
+        // Sort a mutable copy: mocked repositories and some callers can provide immutable lists.
         List<SavedPlaylists> playlists = new ArrayList<>(repositorySavedPlaylists.findAllByUserIdAndAlbumNotNull(user.getId()));
         playlists.sort(Comparator.comparing(SavedPlaylists::getCreatedAt));
         if (playlists.isEmpty()) {
