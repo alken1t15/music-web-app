@@ -137,7 +137,7 @@ public class ServicePlaylist {
 
 
     public List<PlaylistDTO> findByAllPlaylistUser(User user) {
-        List<Playlists> playlists = repositoryplaylist.findAllByUserId(user.getId());
+        List<Playlists> playlists = new ArrayList<>(repositoryplaylist.findAllByUserId(user.getId()));
         if (playlists.isEmpty()) {
             return null;
         }

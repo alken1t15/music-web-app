@@ -2,7 +2,6 @@ import { ref } from "vue";
 import { type MediaPoster } from "../types/interfaces";
 import { getFile } from "../utils/getFile";
 import getErrorMessage from "../utils/getErrorMessage";
-import { useLoading } from "./useLoading";
 import { useLoadingStore } from "../stores/LoadingStore";
 
 export const usePosters = () => {

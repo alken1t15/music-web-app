@@ -17,6 +17,7 @@ import TrackListItemSkeleton from "./TrackListItemSkeleton.vue";
   <div class="flex gap-2 mt-6">
     <AnimatedPlaceholder
       v-for="i in 4"
+      :key="i"
       width="40px"
       height="40px"
       border-radius="50%"
@@ -25,5 +26,5 @@ import TrackListItemSkeleton from "./TrackListItemSkeleton.vue";
 
   <AnimatedPlaceholder class="mt-5" width="100%" height="40px" border-radius="0.5rem" />
 
-  <TrackListItemSkeleton v-for="i in 2"/>
+  <TrackListItemSkeleton v-for="i in 2" :key="i"/>
 </template>

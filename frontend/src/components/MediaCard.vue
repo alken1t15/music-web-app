@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { type Playlist } from "../types/interfaces";
 
-const props = defineProps<{
+defineProps<{
   item: Playlist;
   covers: Record<number, string>;
 }>();

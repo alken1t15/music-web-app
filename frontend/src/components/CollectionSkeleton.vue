@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import CollectionMyTracksSkeleton from "./CollectionMyTracksSkeleton.vue";
-import CollectionPlaylistsSkeleton from "./CollectionPlaylistsSkeleton.vue";
 </script>
 
 <template>

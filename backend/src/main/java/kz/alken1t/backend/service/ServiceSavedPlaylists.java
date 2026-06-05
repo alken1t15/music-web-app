@@ -79,7 +79,7 @@ public class ServiceSavedPlaylists {
     }
 
     public List<PlaylistDTO> findByPlaylist(User user) {
-        List<SavedPlaylists> playlists = repositorySavedPlaylists.findAllByUserIdAndPlaylistNotNull(user.getId());
+        List<SavedPlaylists> playlists = new ArrayList<>(repositorySavedPlaylists.findAllByUserIdAndPlaylistNotNull(user.getId()));
         playlists.sort(Comparator.comparing(SavedPlaylists::getCreatedAt));
         if (playlists.isEmpty()) {
             return Collections.emptyList();
@@ -92,7 +92,7 @@ public class ServiceSavedPlaylists {
     }
 
     public List<AlbumDTO> findByAlbum(User user) {
-        List<SavedPlaylists> playlists = repositorySavedPlaylists.findAllByUserIdAndAlbumNotNull(user.getId());
+        List<SavedPlaylists> playlists = new ArrayList<>(repositorySavedPlaylists.findAllByUserIdAndAlbumNotNull(user.getId()));
         playlists.sort(Comparator.comparing(SavedPlaylists::getCreatedAt));
         if (playlists.isEmpty()) {
             return Collections.emptyList();

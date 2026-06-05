@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { Transition } from "vue";
-
 interface DropDownLayoutProps {
   isVisible: boolean;
   size?: "sm" | "md";

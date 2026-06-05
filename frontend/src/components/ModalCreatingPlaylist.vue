@@ -2,7 +2,6 @@
 import ModalLayout from "../layouts/ModalLayout.vue";
 import TitleBase from "./TitleBase.vue";
 import { useModalStore } from "../stores/ModalStore";
-import BaseInputLayout from "../layouts/InputBaseLayout.vue";
 import ButtonBaseLayout from "./ButtonBase.vue";
 
 import { ref } from "vue";

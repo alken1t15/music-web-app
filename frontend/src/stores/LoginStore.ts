@@ -5,8 +5,6 @@ import { useAuth } from "../composables/useAuth";
 import getErrorMessage from "../utils/getErrorMessage";
 import { useUserStore } from "./UserStore";
 import { useRouter } from "vue-router";
-import { useToast } from "../composables/useToast";
-import { toast } from "vue3-toastify";
 
 interface ResponseLogin {
   status: number;
@@ -22,8 +20,6 @@ export const useLoginStore = defineStore("login", () => {
   const { setToken } = useAuth();
   const userStore = useUserStore();
   const router = useRouter();
-  const { error: showError } = useToast();
-
   const resetFormLoginData = () => {
     userEmail.value = "";
     userPassword.value = "";

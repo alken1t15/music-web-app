@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useUserStore } from "../stores/UserStore";
 import { useAuth } from "../composables/useAuth";
 import { watch, onUnmounted, ref } from "vue";
 import { useRouter } from "vue-router";

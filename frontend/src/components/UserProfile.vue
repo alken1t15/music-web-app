@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useRoute } from "vue-router";
 import { useUserStore } from "../stores/UserStore";
 import { useLoadingStore } from "../stores/LoadingStore";
 
