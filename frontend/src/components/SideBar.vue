@@ -2,12 +2,14 @@
 import { RouterLink } from "vue-router";
 import MobileUserMenu from "./MobileUserMenu.vue";
 import DropDownSideBar from "./DropDownSideBar.vue";
+import { usePlayerStore } from "../stores/PlayerStore";
 import { useUserStore } from "../stores/UserStore";
 import { ref } from "vue";
 import getIcon from "../utils/getIcon";
 import { useDropDown } from "../composables/useDropDown";
 import { useClickOutside } from "../composables/useClickOutside";
 
+usePlayerStore();
 const userStore = useUserStore();
 const { isDropDownOpen, toggleDropDown } = useDropDown();
 
