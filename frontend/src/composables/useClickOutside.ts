@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted, type Ref } from "vue";
+import { onBeforeUnmount, onMounted, watch, type Ref } from "vue";
 
 export const useClickOutside = (
   el_target_ref: Ref<HTMLElement | null>,

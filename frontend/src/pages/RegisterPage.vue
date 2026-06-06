@@ -32,7 +32,8 @@ const { value: password, errorMessage: passwordError } =
   useField<string>("password");
 const { value: username, errorMessage: usernameError } =
   useField<string>("username");
-const { value: birthdate } = useField<string>("birthdate");
+const { value: birthdate, errorMessage: birthdateError } =
+  useField<string>("birthdate");
 const { value: country, errorMessage: countryError } =
   useField<string>("country");
 

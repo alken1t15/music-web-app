@@ -9,7 +9,7 @@ import getIcon from "../utils/getIcon";
 import { useDropDown } from "../composables/useDropDown";
 import { useClickOutside } from "../composables/useClickOutside";
 
-usePlayerStore();
+const playerStore = usePlayerStore();
 const userStore = useUserStore();
 const { isDropDownOpen, toggleDropDown } = useDropDown();
 

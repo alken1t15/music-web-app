@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { getFile } from "../utils/getFile";
 import { usePlaylistStore } from "./PlaylistStore";
 import { type Track } from "../types/interfaces";
