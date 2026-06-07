@@ -59,15 +59,27 @@ npm -v
 
 ## Подготовка базы данных
 
-Backend сейчас настроен на подключение к локальной PostgreSQL:
+Backend читает параметры подключения из переменных окружения:
 
 ```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/music_web_app
-spring.datasource.username=postgres
-spring.datasource.password=postgres
+DB_URL=jdbc:postgresql://localhost:5432/music_web_app
+DB_USERNAME=postgres
+DB_PASSWORD=<your-local-db-password>
+JWT_SECRET=<at-least-32-characters-secret>
 ```
 
 Создайте базу данных `music_web_app`.
+
+Перед запуском backend задайте обязательные переменные:
+
+```powershell
+$env:DB_PASSWORD="postgres"
+$env:JWT_SECRET="replace-this-with-a-long-random-local-secret"
+```
+
+`JWT_SECRET` не должен быть реальным production-секретом в публичном репозитории. Для production используйте секрет из GitHub Secrets, Docker/Kubernetes secrets или переменных окружения сервера.
+
+Шаблон переменных лежит в `backend/.env.example`. Реальные `.env` файлы игнорируются Git и не должны попадать в репозиторий.
 
 Вариант через установленный PostgreSQL:
 
@@ -79,17 +91,23 @@ psql -U postgres -d music_web_app -f backend\base\query.sql
 Вариант через Docker:
 
 ```powershell
+$env:POSTGRES_PASSWORD="postgres"
 docker run --name music-web-app-postgres `
   -e POSTGRES_DB=music_web_app `
   -e POSTGRES_USER=postgres `
-  -e POSTGRES_PASSWORD=postgres `
+  -e POSTGRES_PASSWORD=$env:POSTGRES_PASSWORD `
   -p 5432:5432 `
   -d postgres:latest
 
 Get-Content -Raw backend\base\query.sql | docker exec -i music-web-app-postgres psql -U postgres -d music_web_app
 ```
 
-Файл `backend/compose.yaml` сейчас не совпадает с `application.properties`: там указаны база `mydatabase`, пользователь `myuser` и порт без явного проброса на `5432`. Для запуска без изменения backend-конфига используйте параметры из примера выше или поправьте `compose.yaml` под `music_web_app/postgres/postgres`.
+Вариант через `backend/compose.yaml`:
+
+```powershell
+$env:POSTGRES_PASSWORD="postgres"
+docker compose -f backend\compose.yaml up -d
+```
 
 ## Подготовка файлового хранилища
 
@@ -112,7 +130,9 @@ SQL-скрипт `backend/base/query.sql` добавляет демо-запис
 Если нужны другие пути, измените `backend/src/main/resources/application.properties` или передайте параметры при запуске:
 
 ```powershell
-mvn spring-boot:run -Dspring-boot.run.arguments="--file.path.music=D:\music-web-app\music\ --file.path.img=D:\music-web-app\img\"
+$env:FILE_PATH_MUSIC="D:\music-web-app\music\"
+$env:FILE_PATH_IMG="D:\music-web-app\img\"
+mvn spring-boot:run
 ```
 
 ## Запуск backend

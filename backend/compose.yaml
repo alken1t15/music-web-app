@@ -2,8 +2,8 @@ services:
   postgres:
     image: 'postgres:latest'
     environment:
-      - 'POSTGRES_DB=mydatabase'
-      - 'POSTGRES_PASSWORD=secret'
-      - 'POSTGRES_USER=myuser'
+      - 'POSTGRES_DB=${POSTGRES_DB:-music_web_app}'
+      - 'POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before running docker compose}'
+      - 'POSTGRES_USER=${POSTGRES_USER:-postgres}'
     ports:
-      - '5432'
+      - '${POSTGRES_PORT:-5432}:5432'
