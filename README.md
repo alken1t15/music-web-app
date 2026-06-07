@@ -1,13 +1,19 @@
 # musicWebApp
 
-## Описание
+`musicWebApp` is a full-stack music streaming web application. The project contains a Spring Boot REST API and a Vue 3 client application.
 
-`musicWebApp` - веб-сервис для прослушивания музыки. Проект состоит из двух частей:
+## Features
 
-- `backend` - REST API на Spring Boot.
-- `frontend` - клиентское приложение на Vue 3, TypeScript и Vite.
+- User registration and JWT authentication.
+- Playlist creation, editing, deletion, and search.
+- Audio and image upload.
+- Audio streaming with HTTP range support.
+- Saved playlists and albums.
+- User profile data with generated identicon avatars for new users.
+- Swagger/OpenAPI documentation.
+- CI workflow for backend tests/build and frontend production build.
 
-## Стек
+## Tech Stack
 
 Backend:
 
@@ -16,12 +22,13 @@ Backend:
 - Maven
 - PostgreSQL
 - Spring Security + JWT
-- Spring Data JPA
+- Spring Data JPA / Hibernate
 - Springdoc OpenAPI / Swagger
+- Apache Tika for audio metadata
 
 Frontend:
 
-- Node.js 20+
+- Node.js 22+
 - npm
 - Vue 3
 - TypeScript
@@ -30,25 +37,26 @@ Frontend:
 - Tailwind CSS
 - Axios
 
-## Структура проекта
+## Project Structure
 
 ```text
 music-web-app/
-  backend/          # Spring Boot API
-  frontend/         # Vue/Vite приложение
+  backend/          # Spring Boot REST API
+  frontend/         # Vue/Vite client application
   README.md
+  LICENSE.txt
 ```
 
-## Что нужно установить
+## Prerequisites
 
-Перед запуском с нуля установите:
+Install:
 
-- JDK 21 или новее.
-- Maven 3.9+.
-- PostgreSQL 16+ или Docker.
-- Node.js 20+ и npm.
+- JDK 21 or newer
+- Maven 3.9+
+- PostgreSQL 16+ or Docker
+- Node.js 22+ and npm
 
-Проверка версий:
+Check versions:
 
 ```powershell
 java -version
@@ -57,41 +65,61 @@ node -v
 npm -v
 ```
 
-## Подготовка базы данных
+## Environment Variables
 
-Backend читает параметры подключения из переменных окружения:
+The backend reads sensitive values from environment variables. Do not commit real secrets to the repository.
+
+Required for local backend startup:
+
+```properties
+DB_PASSWORD=<your-local-db-password>
+JWT_SECRET=<random-secret-at-least-32-characters>
+```
+
+Optional variables:
 
 ```properties
 DB_URL=jdbc:postgresql://localhost:5432/music_web_app
 DB_USERNAME=postgres
-DB_PASSWORD=<your-local-db-password>
-JWT_SECRET=<at-least-32-characters-secret>
+JWT_TIME=864000000
+FILE_PATH_MUSIC=C:\project_music\music\
+FILE_PATH_IMG=C:\project_music\img\
 ```
 
-Создайте базу данных `music_web_app`.
+There is a template at:
 
-Перед запуском backend задайте обязательные переменные:
+```text
+backend/.env.example
+```
+
+Real `.env` files are ignored by Git.
+
+PowerShell example:
 
 ```powershell
 $env:DB_PASSWORD="postgres"
 $env:JWT_SECRET="replace-this-with-a-long-random-local-secret"
 ```
 
-`JWT_SECRET` не должен быть реальным production-секретом в публичном репозитории. Для production используйте секрет из GitHub Secrets, Docker/Kubernetes secrets или переменных окружения сервера.
+## Database Setup
 
-Шаблон переменных лежит в `backend/.env.example`. Реальные `.env` файлы игнорируются Git и не должны попадать в репозиторий.
-
-Вариант через установленный PostgreSQL:
+Create the database:
 
 ```powershell
 createdb -U postgres music_web_app
+```
+
+Apply the demo SQL script:
+
+```powershell
 psql -U postgres -d music_web_app -f backend\base\query.sql
 ```
 
-Вариант через Docker:
+Docker option:
 
 ```powershell
 $env:POSTGRES_PASSWORD="postgres"
+
 docker run --name music-web-app-postgres `
   -e POSTGRES_DB=music_web_app `
   -e POSTGRES_USER=postgres `
@@ -102,54 +130,46 @@ docker run --name music-web-app-postgres `
 Get-Content -Raw backend\base\query.sql | docker exec -i music-web-app-postgres psql -U postgres -d music_web_app
 ```
 
-Вариант через `backend/compose.yaml`:
+Docker Compose option:
 
 ```powershell
 $env:POSTGRES_PASSWORD="postgres"
 docker compose -f backend\compose.yaml up -d
 ```
 
-## Подготовка файлового хранилища
+## File Storage Setup
 
-Backend отдает музыку и изображения из директорий:
+By default, the backend serves audio and images from:
 
 ```properties
-file.path.music=C:\project_music\music\
-file.path.img=C:\project_music\img\
+FILE_PATH_MUSIC=C:\project_music\music\
+FILE_PATH_IMG=C:\project_music\img\
 ```
 
-Создайте эти папки:
+Create these folders:
 
 ```powershell
 New-Item -ItemType Directory -Force C:\project_music\music
 New-Item -ItemType Directory -Force C:\project_music\img
 ```
 
-SQL-скрипт `backend/base/query.sql` добавляет демо-записи с именами файлов вроде `favorite.jpg`, `get_lucky.mp3`, `lazarev1.mp3`. Чтобы демо-контент открывался в приложении, положите соответствующие `.mp3` в `C:\project_music\music\`, а `.jpg/.png/.jpeg` в `C:\project_music\img\`. Новые файлы, загруженные через приложение, backend будет сохранять туда автоматически.
+The demo SQL script references files such as `favorite.jpg`, `get_lucky.mp3`, and `lazarev1.mp3`. Place matching demo files in the configured storage folders if you want demo content to load correctly.
 
-Если нужны другие пути, измените `backend/src/main/resources/application.properties` или передайте параметры при запуске:
+To use custom storage folders:
 
 ```powershell
 $env:FILE_PATH_MUSIC="D:\music-web-app\music\"
 $env:FILE_PATH_IMG="D:\music-web-app\img\"
-mvn spring-boot:run
 ```
 
-## Запуск backend
-
-Перейдите в папку backend:
+## Run Backend
 
 ```powershell
 cd backend
-```
-
-Запустите приложение:
-
-```powershell
 mvn spring-boot:run
 ```
 
-По умолчанию API поднимается на:
+Default backend URL:
 
 ```text
 http://localhost:8080
@@ -167,102 +187,90 @@ OpenAPI JSON:
 http://localhost:8080/v3/api-docs
 ```
 
-Сборка backend:
+Build backend:
 
 ```powershell
+cd backend
 mvn clean package
 ```
 
-Запуск собранного jar:
+Run packaged jar:
 
 ```powershell
 java -jar target\backend-0.0.1-SNAPSHOT.jar
 ```
 
-## Запуск frontend
+## Run Frontend
 
-Откройте отдельный терминал и перейдите в папку frontend:
+Open another terminal:
 
 ```powershell
 cd frontend
-```
-
-Установите зависимости:
-
-```powershell
 npm install
-```
-
-Запустите dev-сервер:
-
-```powershell
 npm run dev
 ```
 
-Vite поднимает приложение на:
+Default frontend URL:
 
 ```text
 http://localhost:5173
 ```
 
-Frontend отправляет запросы на `/api`. В dev-режиме Vite проксирует их на backend:
+The frontend sends API requests to `/api`. In development mode, Vite proxies `/api` to:
 
-```ts
-/api -> http://localhost:8080
+```text
+http://localhost:8080
 ```
 
-Поэтому для полноценной работы сначала должен быть запущен backend на `localhost:8080`, затем frontend на `localhost:5173`.
+For the full application flow, run the backend first, then the frontend.
 
-## Production-сборка frontend
+## Frontend Production Build
 
 ```powershell
 cd frontend
 npm run build
 ```
 
-После успешной сборки статические файлы появятся в:
+Build output:
 
 ```text
 frontend/dist
 ```
 
-Локальная проверка production-сборки:
+Preview production build:
 
 ```powershell
 npm run preview
 ```
 
-## Тестовые пользователи из SQL-скрипта
+## Demo Users
 
-В `backend/base/query.sql` есть демо-пользователи:
+The SQL seed file contains demo users. These accounts are for local development only.
 
-| Email | Пароль |
+| Email | Password |
 | --- | --- |
 | `alex.0410@mail.ru` | `alken1t1` |
 | `kramzos@mail.ru` | `kramzos1` |
 
+Do not reuse these credentials in production.
+
 ## Swagger / OpenAPI
 
-В backend подключен `springdoc-openapi-starter-webmvc-ui`. Swagger доступен после запуска backend:
+Swagger is provided by `springdoc-openapi-starter-webmvc-ui`.
+
+Available after backend startup:
 
 ```text
 http://localhost:8080/swagger-ui/index.html
 ```
 
-Сырая OpenAPI-спецификация доступна по адресу:
+The OpenAPI configuration is located in:
 
 ```text
-http://localhost:8080/v3/api-docs
+backend/src/main/java/kz/alken1t/backend/swagger/OpenApiConfig.java
 ```
 
-Документация настроена в файле `backend/src/main/java/kz/alken1t/backend/swagger/OpenApiConfig.java`:
-
-- название API: `Музыкальный сервис`;
-- версия API: `1.0.0`;
-- схема авторизации: `JWT`;
-- тип авторизации: HTTP Bearer Token.
-
-В Spring Security публично доступны только:
+Public endpoints:
 
 ```text
 POST /authenticate
@@ -271,69 +279,48 @@ GET  /v3/**
 GET  /swagger-ui/**
 ```
 
-Остальные методы в Swagger требуют JWT-токен.
+All other endpoints require a JWT Bearer token.
 
-Как проверить API через Swagger:
+Authentication through Swagger:
 
-1. Запустите backend:
+1. Start the backend.
+2. Open Swagger UI.
+3. Call `POST /authenticate` with a demo user.
+4. Copy the returned JWT token.
+5. Click `Authorize`.
+6. Paste the token into the authorization field.
 
-```powershell
-cd backend
-mvn spring-boot:run
-```
+Main API groups:
 
-2. Откройте Swagger UI:
-
-```text
-http://localhost:8080/swagger-ui/index.html
-```
-
-3. Выполните `POST /authenticate` с тестовым пользователем:
-
-```json
-{
-  "email": "alex.0410@mail.ru",
-  "password": "alken1t1"
-}
-```
-
-4. Скопируйте полученный JWT-токен.
-5. Нажмите кнопку `Authorize` в Swagger UI.
-6. Вставьте токен в поле авторизации.
-
-Так как в проекте используется схема `bearer`, обычно достаточно вставить сам JWT-токен без префикса `Bearer `. После авторизации можно выполнять защищенные запросы: получение пользователя, плейлистов, альбомов, файлов и добавление треков.
-
-Основные группы endpoint-ов в Swagger:
-
-| Группа | Базовый путь | Назначение |
+| Group | Base path | Purpose |
 | --- | --- | --- |
-| Авторизация / регистрация | `/authenticate`, `/register` | Получение JWT и создание пользователя |
-| Пользователь | `/user` | Получение профиля и текущего пользователя |
-| Основной функционал | `/main` | Получение музыки для главной страницы |
-| Файлы | `/file` | Получение аудио, изображений и загрузка файлов |
-| Артисты | `/artist` | Получение данных артиста |
-| Альбомы | `/album` | Получение альбомов и треков альбома |
-| Плейлисты | `/playlist` | Создание, получение, редактирование, удаление и поиск в плейлистах |
-| Треки плейлиста | `/playlist/tracks` | Добавление треков в плейлист, включая загрузку своей музыки |
-| Коллекция | `/collection` | Сохранение чужих плейлистов и альбомов |
+| Authentication | `/authenticate`, `/register` | Login and registration |
+| User | `/user` | Profile and current user data |
+| Main | `/main` | Main page music data |
+| Files | `/file` | Audio/image retrieval and uploads |
+| Artists | `/artist` | Artist data |
+| Albums | `/album` | Albums and album tracks |
+| Playlists | `/playlist` | Playlist CRUD and search |
+| Playlist tracks | `/playlist/tracks` | Add existing or uploaded tracks to playlists |
+| Collection | `/collection` | Saved playlists and albums |
 
-Для multipart-запросов в Swagger используйте поля выбора файлов. В проекте такие запросы есть, например, у загрузки файлов `/file/upload`, создания плейлиста `/playlist/create` и добавления своей музыки `/playlist/tracks/custom/add`.
+Multipart requests are used for file upload, playlist cover upload, and custom track upload.
 
-## Полный порядок запуска с нуля
+## Run From Scratch
 
-1. Установить JDK 21+, Maven, PostgreSQL или Docker, Node.js 20+.
-2. Создать PostgreSQL-базу `music_web_app`.
-3. Выполнить `backend/base/query.sql` в базе `music_web_app`.
-4. Создать папки `C:\project_music\music\` и `C:\project_music\img\`.
-5. При необходимости положить демо-аудио и демо-обложки в эти папки.
-6. Запустить backend:
+1. Install JDK 21+, Maven, PostgreSQL or Docker, Node.js 22+.
+2. Set `DB_PASSWORD` and `JWT_SECRET`.
+3. Create the PostgreSQL database `music_web_app`.
+4. Run `backend/base/query.sql`.
+5. Create the audio and image storage folders.
+6. Start backend:
 
 ```powershell
 cd backend
 mvn spring-boot:run
 ```
 
-7. В отдельном терминале запустить frontend:
+7. Start frontend in a separate terminal:
 
 ```powershell
 cd frontend
@@ -341,36 +328,58 @@ npm install
 npm run dev
 ```
 
-8. Открыть приложение:
+8. Open:
 
 ```text
 http://localhost:5173
 ```
 
+## Tests
+
+Backend:
+
+```powershell
+cd backend
+mvn test
+```
+
+Frontend build check:
+
+```powershell
+cd frontend
+npm run build
+```
+
 ## CI/CD
 
-В проект добавлены GitHub Actions workflows:
+GitHub Actions workflows:
 
-- `.github/workflows/ci.yml` - запускается при `push` и `pull_request` в ветки `main` и `backend`.
-- `.github/workflows/cd.yml` - запускается вручную через `workflow_dispatch` или при push тега вида `v*`.
+- `.github/workflows/ci.yml`
+- `.github/workflows/cd.yml`
 
-CI выполняет:
+CI runs on `push` and `pull_request` to `main` and `backend`.
 
-- backend: установка JDK 21, `mvn -B test`, `mvn -B package -DskipTests`, загрузка jar как artifact;
-- frontend: установка Node.js 20, `npm ci`, `npm run build`, загрузка `frontend/dist` как artifact при успешной сборке.
+CI jobs:
 
-Frontend job временно помечен как `continue-on-error: true`, потому что текущая production-сборка frontend падает на TypeScript-проверках. После исправления TypeScript-ошибок можно убрать `continue-on-error: true`, чтобы frontend build стал обязательным.
+- backend: JDK 21, `mvn -B test`, `mvn -B package -DskipTests`, upload jar artifact;
+- frontend: Node.js 22, `npm ci`, `npm run build`, upload `frontend/dist` artifact.
 
-CD выполняет:
+CD runs manually through `workflow_dispatch` or on tags matching `v*`.
 
-- backend tests;
-- сборку backend jar;
-- загрузку jar artifact с retention 30 дней.
+CD job:
 
-Для запуска CD вручную: GitHub -> `Actions` -> `CD` -> `Run workflow`.
+- run backend tests;
+- package backend jar;
+- upload jar artifact.
 
-## Текущие замечания
+## Security Notes
 
-- В репозитории нет Maven Wrapper (`mvnw`, `mvnw.cmd`), поэтому для backend нужен установленный Maven.
-- `backend/compose.yaml` не соответствует текущим настройкам подключения к БД в `application.properties`.
-- На текущем состоянии проекта `npm run build` может падать на TypeScript-проверках из-за `noUnusedLocals/noUnusedParameters` и отсутствующих Node-типов в `tsconfig.node.json`. Dev-запуск через `npm run dev` при этом может работать, но production-сборка требует исправить TypeScript-ошибки.
+- Real secrets must be provided through environment variables.
+- Do not commit real `.env` files.
+- `JWT_SECRET` must be unique for every deployment and at least 32 characters long.
+- Demo users and demo passwords from `backend/base/query.sql` are public development data.
+- If an old secret was ever committed to Git history, treat it as compromised and rotate it.
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE.txt](LICENSE.txt).
