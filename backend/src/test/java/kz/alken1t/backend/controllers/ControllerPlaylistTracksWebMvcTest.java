@@ -27,6 +27,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isA;
 import static org.mockito.ArgumentCaptor.forClass;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -110,6 +111,43 @@ class ControllerPlaylistTracksWebMvcTest {
                 .andExpect(status().isOk());
 
         verify(servicePlaylistTracks).addNewTrack(any(PlaylistTracksAddDT0.class), eq("track.mp3"), eq("cover.jpg"), eq(user));
+        verify(serviceFile, never()).deleteFile(any());
+    }
+
+    @Test
+    void addCustomTrackRemovesAudioWhenCoverUploadFails() throws Exception {
+        when(serviceFile.uploadFile(isA(org.springframework.web.multipart.MultipartFile.class)))
+                .thenReturn(new Pair<>(true, "track.mp3"), new Pair<>(false, ""));
+
+        mockMvc.perform(multipart("/playlist/tracks/custom/add")
+                        .file(new MockMultipartFile("audio", "track.mp3", "audio/mpeg", new byte[]{1}))
+                        .file(new MockMultipartFile("image", "cover.jpg", "image/jpeg", new byte[]{1}))
+                        .param("id", "10")
+                        .param("title", "My Track"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.violations[0].fieldName").value("image"));
+
+        verify(serviceFile).deleteFile("track.mp3");
+    }
+
+    @Test
+    void addCustomTrackRemovesBothFilesWhenPlaylistIsMissing() throws Exception {
+        User user = user(1L, "owner@mail.ru", "owner");
+        when(serviceUser.getUserFromAuthentication()).thenReturn(user);
+        when(serviceFile.uploadFile(isA(org.springframework.web.multipart.MultipartFile.class)))
+                .thenReturn(new Pair<>(true, "track.mp3"), new Pair<>(true, "cover.jpg"));
+        doReturn(ResponseEntity.notFound().build()).when(servicePlaylistTracks)
+                .addNewTrack(any(PlaylistTracksAddDT0.class), eq("track.mp3"), eq("cover.jpg"), eq(user));
+
+        mockMvc.perform(multipart("/playlist/tracks/custom/add")
+                        .file(new MockMultipartFile("audio", "track.mp3", "audio/mpeg", new byte[]{1}))
+                        .file(new MockMultipartFile("image", "cover.jpg", "image/jpeg", new byte[]{1}))
+                        .param("id", "10")
+                        .param("title", "My Track"))
+                .andExpect(status().isNotFound());
+
+        verify(serviceFile).deleteFile("track.mp3");
+        verify(serviceFile).deleteFile("cover.jpg");
     }
 
     @Test

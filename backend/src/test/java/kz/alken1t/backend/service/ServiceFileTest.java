@@ -5,13 +5,13 @@ import org.apache.commons.math3.util.Pair;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.support.ResourceRegion;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -19,6 +19,10 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class ServiceFileTest {
 
@@ -60,6 +64,27 @@ class ServiceFileTest {
         assertThat(result.getSecond()).startsWith("my.favorite.cover");
         assertThat(result.getSecond()).endsWith(".jpg");
         assertThat(Files.exists(tempDir.resolve("img").resolve(result.getSecond()))).isTrue();
+    }
+
+    @Test
+    void failedTransferRemovesPartialUploadAndKeepsExistingFiles() throws Exception {
+        ServiceFile serviceFile = serviceFile();
+        Path storage = Files.createDirectory(tempDir.resolve("music"));
+        Path existing = Files.writeString(storage.resolve("existing.mp3"), "keep me");
+        MultipartFile upload = mock(MultipartFile.class);
+        when(upload.getOriginalFilename()).thenReturn("track.mp3");
+        doAnswer(invocation -> {
+            Path destination = invocation.getArgument(0);
+            Files.writeString(destination, "partial audio");
+            throw new IOException("Transfer interrupted");
+        }).when(upload).transferTo(any(Path.class));
+
+        assertThat(serviceFile.uploadFile(upload).getFirst()).isFalse();
+
+        assertThat(existing).hasContent("keep me");
+        try (Stream<Path> files = Files.list(storage)) {
+            assertThat(files.toList()).containsExactly(existing);
+        }
     }
 
     @Test
@@ -131,36 +156,18 @@ class ServiceFileTest {
     }
 
     @Test
-    void streamAudioSupportsRangeHeaders() throws Exception {
-        ServiceFile serviceFile = serviceFile();
-        Path audioPath = tempDir.resolve("music").resolve("track.mp3");
-        Files.createDirectories(audioPath.getParent());
-        Files.writeString(audioPath, "0123456789");
-        HttpHeaders headers = new HttpHeaders();
-        headers.add(HttpHeaders.RANGE, "bytes=2-5");
-
-        ResponseEntity<ResourceRegion> response = serviceFile.streamAudio("track.mp3", headers);
-
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.PARTIAL_CONTENT);
-        assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody().getPosition()).isEqualTo(2);
-        assertThat(response.getBody().getCount()).isEqualTo(4);
-    }
-
-    @Test
-    void streamAudioWithoutRangeStartsAtBeginningAndUsesAvailableLength() throws Exception {
+    void streamAudioWithoutRangeReturnsEntireResource() throws Exception {
         ServiceFile serviceFile = serviceFile();
         Path audioPath = tempDir.resolve("music").resolve("track.mp3");
         Files.createDirectories(audioPath.getParent());
         Files.writeString(audioPath, "0123456789");
 
-        ResponseEntity<ResourceRegion> response = serviceFile.streamAudio("track.mp3", new HttpHeaders());
+        ResponseEntity<Resource> response = serviceFile.streamAudio("track.mp3", new HttpHeaders());
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.PARTIAL_CONTENT);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getHeaders().getFirst(HttpHeaders.ACCEPT_RANGES)).isEqualTo("bytes");
-        assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody().getPosition()).isZero();
-        assertThat(response.getBody().getCount()).isEqualTo(10);
+        assertThat(response.getHeaders().getContentLength()).isEqualTo(10);
+        assertThat(response.getBody()).isInstanceOf(Resource.class);
     }
 
     @Test

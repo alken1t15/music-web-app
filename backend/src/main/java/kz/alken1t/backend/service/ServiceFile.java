@@ -9,7 +9,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.support.ResourceRegion;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -31,44 +30,43 @@ public class ServiceFile {
     private String img;
     @Value("${file.path.music}")
     private String music;
-    private static final long CHUNK_SIZE = 1024 * 1024;
     private static final Logger LOGGER = LoggerFactory.getLogger(ServiceFile.class);
 
-    /**
-     * Streams audio by HTTP Range requests.
-     * Browser audio players request small byte ranges, so the method returns ResourceRegion
-     * instead of the whole file and keeps memory usage stable for large mp3 files.
-     */
-    public ResponseEntity<ResourceRegion> streamAudio(String filename, HttpHeaders requestHeaders) throws IOException {
+    public ResponseEntity<Resource> streamAudio(String filename, HttpHeaders requestHeaders) throws IOException {
         Path path = resolveMusicPath(filename);
-
         Resource resource = new FileSystemResource(path);
         long contentLength = resource.contentLength();
+        String detectedType = Files.probeContentType(path);
+        MediaType mediaType = detectedType == null
+                ? MediaType.parseMediaType("audio/mpeg")
+                : MediaType.parseMediaType(detectedType);
 
-        MediaType mediaType = Files.probeContentType(path) != null
-                ? MediaType.parseMediaType(Files.probeContentType(path))
-                : MediaType.APPLICATION_OCTET_STREAM;
-
-        ResourceRegion region;
-
-        List<HttpRange> ranges = requestHeaders.getRange();
-
-        // If the client did not request a range, send only the first chunk.
-        if (ranges.isEmpty()) {
-            long rangeLength = Math.min(CHUNK_SIZE, contentLength);
-            region = new ResourceRegion(resource, 0, rangeLength);
-        } else {
-            HttpRange range = ranges.get(0);
-            long start = range.getRangeStart(contentLength);
-            long end = range.getRangeEnd(contentLength);
-            long rangeLength = Math.min(CHUNK_SIZE, end - start + 1);
-            region = new ResourceRegion(resource, start, rangeLength);
+        if (!requestHeaders.containsKey(HttpHeaders.RANGE)) {
+            return ResponseEntity.ok()
+                    .contentType(mediaType)
+                    .contentLength(contentLength)
+                    .header(HttpHeaders.ACCEPT_RANGES, "bytes")
+                    .body(resource);
         }
 
-        return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
+        try {
+            List<HttpRange> ranges = requestHeaders.getRange();
+            if (ranges.isEmpty()) {
+                throw new IllegalArgumentException("Empty byte range");
+            }
+            HttpRange.toResourceRegions(ranges, resource);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                    .header(HttpHeaders.ACCEPT_RANGES, "bytes")
+                    .header(HttpHeaders.CONTENT_RANGE, "bytes */" + contentLength)
+                    .build();
+        }
+
+        // Spring MVC converts the resource to a single or multipart 206 response.
+        return ResponseEntity.ok()
                 .contentType(mediaType)
                 .header(HttpHeaders.ACCEPT_RANGES, "bytes")
-                .body(region);
+                .body(resource);
     }
 
     /**
@@ -244,7 +242,7 @@ public class ServiceFile {
             }
 
             String filename = file.getOriginalFilename();
-            if (filename == null || filename.isEmpty()) {
+            if (filename == null || filename.isEmpty() || filename.contains("/") || filename.contains("\\")) {
                 LOGGER.warn("Попытка сохранение пустого файла");
                 return new Pair<>(false, "");
             }
@@ -275,17 +273,15 @@ public class ServiceFile {
                     return new Pair<>(false, "");
             }
 
-            // Создаем директорию, если её нет
-            if (!Files.exists(uploadPath)) {
-                LOGGER.warn("Отсутствует директория для хранение файлов");
-                Files.createDirectories(uploadPath);
-            }
-
-            // Путь сохранения файла
+            Files.createDirectories(uploadPath);
             Path filePath = uploadPath.resolve(filename);
-
-            // Сохраняем файл
-            file.transferTo(filePath);
+            Path stagedFile = Files.createTempFile(uploadPath, ".upload-", ".tmp");
+            try {
+                file.transferTo(stagedFile);
+                Files.move(stagedFile, filePath);
+            } finally {
+                Files.deleteIfExists(stagedFile);
+            }
             LOGGER.info("Файл успешно сохранён {} ", filename);
             return new Pair<>(true, filename);
 

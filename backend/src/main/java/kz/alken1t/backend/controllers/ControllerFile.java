@@ -12,7 +12,6 @@ import jakarta.validation.constraints.NotBlank;
 import kz.alken1t.backend.service.ServiceFile;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.support.ResourceRegion;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -21,6 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
 
 @RestController
 @RequestMapping("/file")
@@ -39,11 +39,24 @@ public class ControllerFile {
     @ApiResponse(responseCode = "403", description = "Отказано в доступе")
     @ApiResponse(responseCode = "404", description = "Файл не найден")
     @ApiResponse(responseCode = "206", description = "Кусок файла")
-    public ResponseEntity<ResourceRegion> streamAudio(
+    @ApiResponse(responseCode = "200", description = "Полный файл")
+    @ApiResponse(responseCode = "416", description = "Недопустимый диапазон")
+    public ResponseEntity<?> streamAudio(
             @Valid @NotBlank @PathVariable String filename,
             @RequestHeader HttpHeaders requestHeaders
     ) throws IOException {
         return serviceFile.streamAudio(filename, requestHeaders);
+    }
+
+    @GetMapping("/get/{filename:.+}")
+    @Operation(summary = "Получение аудио или изображения по имени файла")
+    @SecurityRequirement(name = "JWT")
+    public ResponseEntity<?> getFile(@NotBlank @PathVariable String filename,
+                                     @RequestHeader HttpHeaders requestHeaders) throws IOException {
+        if (filename.toLowerCase(Locale.ROOT).endsWith(".mp3")) {
+            return serviceFile.streamAudio(filename, requestHeaders);
+        }
+        return serviceFile.getImage(filename);
     }
 
     /**

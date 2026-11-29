@@ -4,7 +4,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import kz.alken1t.backend.dto.PlayListTrackAddMusicDTO;
 import kz.alken1t.backend.dto.PlaylistTracksAddDT0;
@@ -14,7 +13,6 @@ import kz.alken1t.backend.exception.ErrorMusicFile;
 import kz.alken1t.backend.service.ServiceFile;
 import kz.alken1t.backend.service.ServicePlaylistTracks;
 import kz.alken1t.backend.service.ServiceUser;
-import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.math3.util.Pair;
 import org.springframework.http.HttpStatus;
@@ -23,7 +21,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.concurrent.CompletableFuture;
 
 @RestController
 @RequestMapping("/playlist/tracks")
@@ -43,24 +40,43 @@ public class ControllerPlaylistTracks {
     @ApiResponse(responseCode = "404", description = "Не найден плейлист в который нужно было добавить музыку")
     @ApiResponse(responseCode = "200", description = "Песня добавилась в плейлист")
     public ResponseEntity<?> addCustomTrackPlaylist(@Valid @ModelAttribute PlaylistTracksAddDT0 dto) {
-        Pair<Boolean, String> audio = CompletableFuture.supplyAsync(() -> serviceFile.uploadFile(dto.getAudio())).join();
-        if (!audio.getFirst()) {
-            throw new ErrorMusicFile("Не удалось сохранить музыку");
-        }
-        Pair<Boolean, String> image;
-        if (dto.getImage()==null || dto.getImage().isEmpty()) {
-            image =  new Pair<>(true,null);
-        }
-        else {
-            image = CompletableFuture.supplyAsync(() -> serviceFile.uploadFile(dto.getImage())).join();
-            if (!image.getFirst()) {
-                throw new ErrorImgFile("Не удалось сохранить изображение");
+        User user = serviceUser.getUserFromAuthentication();
+        String audioFilename = null;
+        String imageFilename = null;
+        boolean saved = false;
+
+        try {
+            Pair<Boolean, String> audio = serviceFile.uploadFile(dto.getAudio());
+            if (!audio.getFirst()) {
+                throw new ErrorMusicFile("Не удалось сохранить музыку");
+            }
+            audioFilename = audio.getSecond();
+
+            if (dto.getImage() != null && !dto.getImage().isEmpty()) {
+                Pair<Boolean, String> image = serviceFile.uploadFile(dto.getImage());
+                if (!image.getFirst()) {
+                    throw new ErrorImgFile("Не удалось сохранить изображение");
+                }
+                imageFilename = image.getSecond();
+            }
+
+            ResponseEntity<?> response = servicePlaylistTracks.addNewTrack(dto, audioFilename, imageFilename, user);
+            saved = response.getStatusCode().is2xxSuccessful();
+            return response;
+        } finally {
+            if (!saved) {
+                try {
+                    if (imageFilename != null) {
+                        serviceFile.deleteFile(imageFilename);
+                    }
+                } finally {
+                    if (audioFilename != null) {
+                        serviceFile.deleteFile(audioFilename);
+                    }
+                }
             }
         }
-        User user = serviceUser.getUserFromAuthentication();
-        return servicePlaylistTracks.addNewTrack(dto, audio.getSecond(), image.getSecond(), user);
     }
-
 
     @PostMapping("/add")
     @SecurityRequirement(name = "JWT")

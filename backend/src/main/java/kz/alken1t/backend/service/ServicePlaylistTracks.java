@@ -22,9 +22,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.RequestBody;
 
-import java.io.FileInputStream;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 
 @Service
@@ -45,40 +48,35 @@ public class ServicePlaylistTracks {
      * Creates a user-uploaded track and immediately attaches it to one of the user's playlists.
      * Apache Tika is used to read mp3 metadata and calculate track duration.
      */
+    @Transactional
     public ResponseEntity<?> addNewTrack(@Valid PlaylistTracksAddDT0 dto, String audio, String image, User user) {
-        try (FileInputStream input = new FileInputStream(music + audio)) {
-            Metadata md = new Metadata();
-            new AutoDetectParser().parse(input, new BodyContentHandler(), md);
-            String durationMs = md.get("xmpDM:duration");
-            double durationSeconds = 0;
-            if (durationMs != null) {
-                durationSeconds = Math.round(Double.parseDouble(durationMs));
-            } else {
-                LOGGER.warn("Не удалось определить длительность музыки {}", audio);
-            }
-            Tracks tracks;
-            if (image == null) {
-                tracks = new Tracks(dto.getTitle(), durationSeconds, audio, defaultImg, true);
-            }
-            else {
-                tracks = new Tracks(dto.getTitle(), durationSeconds, audio, image, true);
-            }
-            repositoryTracks.save(tracks);
-            LOGGER.info("Была добавлена новая песня: {} пользователем: {} ", tracks.getId(), user.getUsername());
+        Playlists playlist = repositoryPlaylist.findByUserIdAndId(user.getId(), dto.getId()).orElse(null);
+        if (playlist == null) {
+            LOGGER.warn("Не найден плейлист {} для добавления трека", dto.getId());
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Не удалось найти плейлист в который нужно добавить трек");
+        }
 
-            // The uploaded track must be attached only to a playlist owned by the current user.
-            Playlists playlist = repositoryPlaylist.findByUserIdAndId(user.getId(), dto.getId()).orElse(null);
-            if (playlist == null) {
-                LOGGER.warn("Не удалось сохранить добавленный трек в нужный плейлист {} ", dto.getId());
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Не удалось найти плейлист в который нужно добавить трек");
+        double durationSeconds = readDuration(audio);
+        Tracks track = repositoryTracks.save(new Tracks(
+                dto.getTitle(), durationSeconds, audio, image == null ? defaultImg : image, true));
+        repositoryPlaylistTracks.save(new PlaylistTracks(playlist, track, LocalDateTime.now()));
+        return ResponseEntity.ok().build();
+    }
+
+    private double readDuration(String audio) {
+        try (InputStream input = Files.newInputStream(Path.of(music).resolve(audio))) {
+            Metadata metadata = new Metadata();
+            new AutoDetectParser().parse(input, new BodyContentHandler(), metadata);
+            String duration = metadata.get("xmpDM:duration");
+            if (duration != null) {
+                return Math.round(Double.parseDouble(duration));
             }
-            PlaylistTracks playlistTracks = new PlaylistTracks(playlist, tracks, LocalDateTime.now());
-            repositoryPlaylistTracks.save(playlistTracks);
+            LOGGER.warn("Не удалось определить длительность музыки {}", audio);
+            return 0;
         } catch (Exception e) {
-            LOGGER.warn("Ошибка при обработке времени в музыке");
+            LOGGER.warn("Ошибка при обработке времени в музыке {}", audio, e);
             throw new ErrorMusicTime("Не удалось обработать время для музыки");
         }
-        return ResponseEntity.ok().build();
     }
 
     /**
