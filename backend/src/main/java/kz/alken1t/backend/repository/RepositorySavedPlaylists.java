@@ -13,8 +13,10 @@ import java.util.List;
 import java.util.Optional;
 
 public interface RepositorySavedPlaylists extends JpaRepository<SavedPlaylists, Long> {
+    @Query("select s from SavedPlaylists s where s.user = :user and s.playlist = :playlist and s.album is null")
     Optional<SavedPlaylists> findByUserAndPlaylist(User user, Playlists playlist);
 
+    @Query("select s from SavedPlaylists s where s.user = :user and s.album = :album and s.playlist is null")
     Optional<SavedPlaylists> findByUserAndAlbum(User user, Albums album);
 
     @Modifying

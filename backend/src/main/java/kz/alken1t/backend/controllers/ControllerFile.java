@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import kz.alken1t.backend.service.ServiceFile;
+import kz.alken1t.backend.service.ServiceTrackMedia;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
@@ -29,6 +30,7 @@ import java.util.Locale;
 @Validated
 public class ControllerFile {
     private final ServiceFile serviceFile;
+    private final ServiceTrackMedia trackMedia;
 
     /**
      * Streams mp3 files in byte ranges so the frontend player can seek inside audio.
@@ -45,6 +47,7 @@ public class ControllerFile {
             @Valid @NotBlank @PathVariable String filename,
             @RequestHeader HttpHeaders requestHeaders
     ) throws IOException {
+        trackMedia.checkAudio(filename);
         return serviceFile.streamAudio(filename, requestHeaders);
     }
 
@@ -54,9 +57,9 @@ public class ControllerFile {
     public ResponseEntity<?> getFile(@NotBlank @PathVariable String filename,
                                      @RequestHeader HttpHeaders requestHeaders) throws IOException {
         if (filename.toLowerCase(Locale.ROOT).endsWith(".mp3")) {
-            return serviceFile.streamAudio(filename, requestHeaders);
+            return streamAudio(filename, requestHeaders);
         }
-        return serviceFile.getImage(filename);
+        return getImage(filename);
     }
 
     /**
@@ -69,6 +72,7 @@ public class ControllerFile {
     @ApiResponse(responseCode = "404", description = "Файл не найден")
     @ApiResponse(responseCode = "200", description = "Файл найден")
     public ResponseEntity<Resource> getImage(@Valid @PathVariable @NotBlank @Parameter(description = "Название файла с расширением", required = true, example = "favorite.png") String filename) throws IOException {
+        trackMedia.checkImage(filename);
         return serviceFile.getImage(filename);
     }
 

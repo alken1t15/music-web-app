@@ -69,13 +69,13 @@ class ControllerPlaylistWebMvcTest {
     void getPlaylistReturnsServiceResponse() throws Exception {
         doReturn(ResponseEntity.ok("playlist"))
                 .when(servicePlaylist)
-                .getPlayListById(10L);
+                .getPlayListById(10L, null);
 
         mockMvc.perform(get("/playlist/{id}", 10L))
                 .andExpect(status().isOk())
                 .andExpect(content().string("playlist"));
 
-        verify(servicePlaylist).getPlayListById(10L);
+        verify(servicePlaylist).getPlayListById(10L, null);
     }
 
     @Test
@@ -111,35 +111,15 @@ class ControllerPlaylistWebMvcTest {
     }
 
     @Test
-    void deletePlaylistDeletesCoverBeforeDeletingPlaylist() throws Exception {
+    void deletePlaylistDelegatesWithNoSelectedUploads() throws Exception {
         User user = user(1L, "owner@mail.ru", "owner");
-        Playlists playlist = playlist(10L, "Road", true, user);
         when(serviceUser.getUserFromAuthentication()).thenReturn(user);
-        when(servicePlaylist.findByIdAndUserId(10L, user)).thenReturn(playlist);
-        when(serviceFile.deleteFile("cover.jpg")).thenReturn(true);
         doReturn(ResponseEntity.ok("Плейлист был удален"))
-                .when(servicePlaylist)
-                .deletePlayList(playlist);
+                .when(servicePlaylist).deletePlayList(10L, user, java.util.List.of());
 
         mockMvc.perform(delete("/playlist/delete/{id}", 10L))
                 .andExpect(status().isOk())
                 .andExpect(content().string("Плейлист был удален"));
-
-        verify(serviceFile).deleteFile("cover.jpg");
-        verify(servicePlaylist).deletePlayList(playlist);
-    }
-
-    @Test
-    void deletePlaylistReturnsBadRequestWhenCoverDeleteFails() throws Exception {
-        User user = user(1L, "owner@mail.ru", "owner");
-        Playlists playlist = playlist(10L, "Road", true, user);
-        when(serviceUser.getUserFromAuthentication()).thenReturn(user);
-        when(servicePlaylist.findByIdAndUserId(10L, user)).thenReturn(playlist);
-        when(serviceFile.deleteFile("cover.jpg")).thenReturn(false);
-
-        mockMvc.perform(delete("/playlist/delete/{id}", 10L))
-                .andExpect(status().isBadRequest())
-                .andExpect(content().string("Не удалось удалить изображение"));
     }
 
     @Test

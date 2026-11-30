@@ -10,7 +10,8 @@ import jakarta.validation.constraints.NotNull;
 import kz.alken1t.backend.dto.PlayListMusicFindDTO;
 import kz.alken1t.backend.dto.PlaylistCreateDTO;
 import kz.alken1t.backend.dto.PlaylistEditDTO;
-import kz.alken1t.backend.entity.Playlists;
+import kz.alken1t.backend.dto.PlaylistDeletionPreview;
+import kz.alken1t.backend.dto.PlaylistDeletionRequest;
 import kz.alken1t.backend.entity.User;
 import kz.alken1t.backend.exception.ErrorImgFile;
 import kz.alken1t.backend.service.ServiceFile;
@@ -23,6 +24,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/playlist")
@@ -44,7 +47,7 @@ public class ControllerPlaylist {
     @ApiResponse(responseCode = "404", description = "Плейлист не найден")
     @ApiResponse(responseCode = "200", description = "Плейлист найден")
     public ResponseEntity<?> getPlaylist(@Valid @PathVariable @NotNull @Min(0) Long id) {
-        return serviceplaylist.getPlayListById(id);
+        return serviceplaylist.getPlayListById(id, serviceuser.getUserFromAuthentication());
     }
 
     /**
@@ -90,28 +93,30 @@ public class ControllerPlaylist {
         }
     }
 
-    /**
-     * Deletes only playlists owned by the current user and removes the cover file first.
-     */
     @DeleteMapping("/delete/{id}")
     @SecurityRequirement(name = "JWT")
-    @Operation(summary = "Удаление плейлиста", description = "Удаление плейлиста")
-    @ApiResponse(responseCode = "403", description = "Отказано в доступе")
-    @ApiResponse(responseCode = "404", description = "Нету плейлиста для удаления")
-    @ApiResponse(responseCode = "400", description = "Не удалось удалить фотографию")
-    @ApiResponse(responseCode = "404", description = "Плейлист удален успешно")
-    public ResponseEntity<?> deletePlaylist(@PathVariable @Valid @Min(0) @NotNull Long id) {
-        User user = serviceuser.getUserFromAuthentication();
-        Playlists playlists = serviceplaylist.findByIdAndUserId(id, user);
-        if (playlists != null) {
-            Boolean isDelete = servicefile.deleteFile(playlists.getCoverUrl());
-            if (!isDelete) {
-                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Не удалось удалить изображение");
-            }
-        } else {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Не был найден плейлист у пользователя для удаления");
-        }
-        return serviceplaylist.deletePlayList(playlists);
+    @Operation(summary = "Удалить плейлист и сохранить загруженные треки")
+    @ApiResponse(responseCode = "404", description = "Плейлист не найден")
+    public ResponseEntity<?> deletePlaylist(@PathVariable @Min(1) Long id) {
+        return serviceplaylist.deletePlayList(id, serviceuser.getUserFromAuthentication(), List.of());
+    }
+
+    @GetMapping("/{id}/deletion-preview")
+    @SecurityRequirement(name = "JWT")
+    @Operation(summary = "Показать свои загрузки в плейлисте и их использование")
+    public PlaylistDeletionPreview previewDeletion(@PathVariable @Min(1) Long id) {
+        return serviceplaylist.deletionPreview(id, serviceuser.getUserFromAuthentication());
+    }
+
+    @PostMapping("/{id}/delete")
+    @SecurityRequirement(name = "JWT")
+    @Operation(summary = "Удалить плейлист и выбранные загрузки",
+            description = "Выбранные загрузки удаляются из всех плейлистов, лайков и истории.")
+    @ApiResponse(responseCode = "400", description = "Некорректный список загрузок")
+    @ApiResponse(responseCode = "404", description = "Плейлист не найден")
+    public ResponseEntity<?> deleteWithUploads(@PathVariable @Min(1) Long id,
+                                                @Valid @RequestBody PlaylistDeletionRequest request) {
+        return serviceplaylist.deletePlayList(id, serviceuser.getUserFromAuthentication(), request.trackIds());
     }
 
     /**

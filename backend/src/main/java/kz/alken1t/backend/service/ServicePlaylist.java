@@ -16,9 +16,14 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.stream.Collectors;
 import java.util.List;
 
 @Service
@@ -28,6 +33,12 @@ public class ServicePlaylist {
 
     @Resource
     private RepositoryPlaylistTracks repositoryplaylisttracks;
+
+    @Resource
+    private ServiceTracks trackService;
+
+    @Resource
+    private ServiceFileCleanup cleanup;
 
     private final Logger LOGGER = LoggerFactory.getLogger(ServicePlaylist.class);
 
@@ -47,12 +58,18 @@ public class ServicePlaylist {
         return repositoryplaylist.findByUserIdAndId(user.getId(),id).orElse(null);
     }
 
+    static boolean canView(Playlists playlist, User viewer) {
+        return Boolean.TRUE.equals(playlist.getIsPublic())
+                || (viewer != null && playlist.getUser() != null
+                && playlist.getUser().getId().equals(viewer.getId()));
+    }
+
     /**
      * Loads playlist details together with its tracks and maps entities to DTOs.
      */
-    public ResponseEntity<?> getPlayListById(@Valid @NotNull @Min(0) Long id) {
+    public ResponseEntity<?> getPlayListById(@Valid @NotNull @Min(0) Long id, User viewer) {
         Playlists playlist = findById(id);
-        if (playlist == null) {
+        if (playlist == null || !canView(playlist, viewer)) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Плейлист не был найден по id");
         }
         PlaylistDTO playlistDTO = new PlaylistDTO(playlist.getId(), playlist.getTitle(), playlist.getCoverUrl(), playlist.getCreatedAt());
@@ -107,15 +124,49 @@ public class ServicePlaylist {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Не был найден такой плейлист у пользователя");
     }
 
-    /**
-     * Deletes a playlist entity that was already resolved by controller/service code.
-     */
-    public ResponseEntity<?> deletePlayList(Playlists playlist) {
-        if (playlist != null) {
-            repositoryplaylist.delete(playlist);
-            return ResponseEntity.ok("Плейлист был удален");
+    @Transactional(readOnly = true)
+    public PlaylistDeletionPreview deletionPreview(Long id, User user) {
+        if (findByIdAndUserId(id, user) == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Не был найден плейлист у пользователя для удаления");
+
+        var uploads = repositoryplaylisttracks.findOwnedUploads(id, user.getId());
+        if (uploads.isEmpty()) {
+            return new PlaylistDeletionPreview(List.of());
+        }
+        var otherUsages = repositoryplaylisttracks.findOtherUsages(uploads.stream().map(Tracks::getId).toList(), id)
+                .stream().collect(Collectors.groupingBy(link -> link.getTrack().getId()));
+        return new PlaylistDeletionPreview(uploads.stream().map(track -> {
+            var related = otherUsages.getOrDefault(track.getId(), List.of()).stream()
+                    .map(PlaylistTracks::getPlaylist).distinct().sorted(Comparator.comparing(Playlists::getId)).toList();
+            var visible = related.stream().filter(playlist -> canView(playlist, user))
+                    .map(playlist -> new PlaylistDeletionPreview.PlaylistUsage(playlist.getId(), playlist.getTitle()))
+                    .toList();
+            return new PlaylistDeletionPreview.Upload(track.getId(), track.getTitle(), visible,
+                    related.size() - visible.size());
+        }).toList());
+    }
+
+    @Transactional
+    public ResponseEntity<?> deletePlayList(Long id, User user, List<Long> trackIds) {
+        var playlist = repositoryplaylist.lockOwnedPlaylist(id, user.getId()).orElse(null);
+        if (playlist == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Не был найден плейлист у пользователя для удаления");
+        }
+        if (!trackIds.isEmpty()) {
+            var requested = new HashSet<>(trackIds);
+            var eligible = repositoryplaylisttracks.findOwnedUploads(id, user.getId()).stream().map(Tracks::getId)
+                    .collect(Collectors.toSet());
+            if (requested.size() != trackIds.size() || !eligible.containsAll(requested)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Некорректный список загрузок");
+            }
+            requested.stream().sorted().forEach(trackId -> trackService.deleteUpload(trackId, user));
+        }
+
+        repositoryplaylist.delete(playlist);
+        repositoryplaylist.flush();
+        cleanup.enqueueIfUnused(playlist.getCoverUrl());
+        return ResponseEntity.ok("Плейлист был удален");
     }
 
     /**

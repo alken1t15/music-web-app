@@ -13,6 +13,8 @@ import kz.alken1t.backend.entity.User;
 import kz.alken1t.backend.repository.RepositoryAlbum;
 import kz.alken1t.backend.repository.RepositoryPlaylist;
 import kz.alken1t.backend.repository.RepositorySavedPlaylists;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -51,7 +53,7 @@ public class ServiceSavedPlaylists {
      */
     public ResponseEntity<?> addNewPlaylist(@Valid SavedPlaylistUserDTO savedPlaylistUserDTO, User user) {
         Playlists playlists = repositoryPlaylist.findById(savedPlaylistUserDTO.getIdPlaylist()).orElse(null);
-        if (playlists == null) {
+        if (playlists == null || !ServicePlaylist.canView(playlists, user)) {
             LOGGER.warn("Попытка добавление несуществующего чужого плейлиста к себе id плейлиста: {}, пользователь: {} ", savedPlaylistUserDTO.getIdPlaylist(),user.getUsername());
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Не удалось найти плейлист другого пользователя");
         }
@@ -61,7 +63,9 @@ public class ServiceSavedPlaylists {
             return ResponseEntity.status(HttpStatus.CONFLICT).body("Добавление чужого плейлиста к себе который уже добавлен");
         }
         SavedPlaylists savedPlaylists = new SavedPlaylists(LocalDateTime.now(), user, playlists);
-        repositorySavedPlaylists.save(savedPlaylists);
+        if (!saveUnlessDuplicate(savedPlaylists, "saved_playlists_user_playlist_uq")) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("Добавление чужого плейлиста к себе который уже добавлен");
+        }
         LOGGER.info("Плейлист был успешно добавлен к пользователю, плейлист: {}, пользователь: {} ", savedPlaylistUserDTO.getIdPlaylist(), user.getUsername());
         return ResponseEntity.ok().build();
     }
@@ -82,9 +86,24 @@ public class ServiceSavedPlaylists {
             return ResponseEntity.status(HttpStatus.CONFLICT).body("Добавление альбома к себе, который уже добавлен");
         }
         SavedPlaylists savedPlaylists = new SavedPlaylists(LocalDateTime.now(), user, album);
-        repositorySavedPlaylists.save(savedPlaylists);
+        if (!saveUnlessDuplicate(savedPlaylists, "saved_playlists_user_album_uq")) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("Добавление альбома к себе, который уже добавлен");
+        }
         LOGGER.info("Альбом был успешно добавлен к пользователю, альбом: {}, пользователь: {} ", savedAlbumUserDTO.getIdAlbum(), user.getUsername());
         return ResponseEntity.ok().build();
+    }
+
+    private boolean saveUnlessDuplicate(SavedPlaylists item, String constraint) {
+        try {
+            repositorySavedPlaylists.save(item);
+            return true;
+        } catch (DataIntegrityViolationException ex) {
+            if (ex.getCause() instanceof ConstraintViolationException violation
+                    && constraint.equals(violation.getConstraintName())) {
+                return false;
+            }
+            throw ex;
+        }
     }
 
     @Transactional
@@ -109,7 +128,10 @@ public class ServiceSavedPlaylists {
         }
         List<PlaylistDTO> playlistDTOList = new ArrayList<>();
         for (SavedPlaylists savedPlaylists : playlists) {
-            playlistDTOList.add(servicePlaylist.findByPlaylistId(savedPlaylists.getPlaylist().getId()));
+            var playlist = savedPlaylists.getPlaylist();
+            if (ServicePlaylist.canView(playlist, user)) {
+                playlistDTOList.add(servicePlaylist.findByPlaylistId(playlist.getId()));
+            }
         }
         return playlistDTOList;
     }

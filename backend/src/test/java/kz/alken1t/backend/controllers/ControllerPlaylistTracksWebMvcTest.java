@@ -6,10 +6,11 @@ import kz.alken1t.backend.dto.PlaylistTracksAddDT0;
 import kz.alken1t.backend.entity.User;
 import kz.alken1t.backend.security.JWTUtil;
 import kz.alken1t.backend.security.UserDetailsServiceImpl;
-import kz.alken1t.backend.service.ServiceFile;
+import kz.alken1t.backend.dto.DuplicateTrackResponse;
+import kz.alken1t.backend.exception.ErrorImgFile;
+import kz.alken1t.backend.exception.ErrorMusicFile;
 import kz.alken1t.backend.service.ServicePlaylistTracks;
 import kz.alken1t.backend.service.ServiceUser;
-import org.apache.commons.math3.util.Pair;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -24,10 +25,8 @@ import static kz.alken1t.backend.TestFixtures.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isA;
 import static org.mockito.ArgumentCaptor.forClass;
 import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -48,9 +47,6 @@ class ControllerPlaylistTracksWebMvcTest {
 
     @MockitoBean
     private ServicePlaylistTracks servicePlaylistTracks;
-
-    @MockitoBean
-    private ServiceFile serviceFile;
 
     @MockitoBean
     private ServiceUser serviceUser;
@@ -94,70 +90,55 @@ class ControllerPlaylistTracksWebMvcTest {
     }
 
     @Test
-    void addCustomTrackUploadsAudioOptionalImageAndDelegatesToService() throws Exception {
+    void addCustomTrackPassesMultipartFieldsAndAuthenticatedUser() throws Exception {
         User user = user(1L, "owner@mail.ru", "owner");
-        when(serviceFile.uploadFile(isA(org.springframework.web.multipart.MultipartFile.class)))
-                .thenReturn(new Pair<>(true, "track.mp3"), new Pair<>(true, "cover.jpg"));
         when(serviceUser.getUserFromAuthentication()).thenReturn(user);
         doReturn(ResponseEntity.ok().build())
-                .when(servicePlaylistTracks)
-                .addNewTrack(any(PlaylistTracksAddDT0.class), eq("track.mp3"), eq("cover.jpg"), eq(user));
+                .when(servicePlaylistTracks).addNewTrack(any(PlaylistTracksAddDT0.class), eq(user));
 
         mockMvc.perform(multipart("/playlist/tracks/custom/add")
-                        .file(new MockMultipartFile("audio", "track.mp3", "audio/mpeg", "track".getBytes()))
-                        .file(new MockMultipartFile("image", "cover.jpg", "image/jpeg", "cover".getBytes()))
-                        .param("id", "10")
-                        .param("title", "My Track"))
+                        .file(new MockMultipartFile("audio", "track.mp3", "audio/mpeg", new byte[]{1}))
+                        .file(new MockMultipartFile("image", "cover.jpg", "image/jpeg", new byte[]{2}))
+                        .param("id", "10").param("title", "My Track"))
                 .andExpect(status().isOk());
 
-        verify(servicePlaylistTracks).addNewTrack(any(PlaylistTracksAddDT0.class), eq("track.mp3"), eq("cover.jpg"), eq(user));
-        verify(serviceFile, never()).deleteFile(any());
+        var upload = forClass(PlaylistTracksAddDT0.class);
+        verify(servicePlaylistTracks).addNewTrack(upload.capture(), eq(user));
+        assertThat(upload.getValue().getId()).isEqualTo(10L);
+        assertThat(upload.getValue().getAudio().getOriginalFilename()).isEqualTo("track.mp3");
+        assertThat(upload.getValue().getImage().getOriginalFilename()).isEqualTo("cover.jpg");
     }
 
     @Test
-    void addCustomTrackRemovesAudioWhenCoverUploadFails() throws Exception {
-        when(serviceFile.uploadFile(isA(org.springframework.web.multipart.MultipartFile.class)))
-                .thenReturn(new Pair<>(true, "track.mp3"), new Pair<>(false, ""));
-
-        mockMvc.perform(multipart("/playlist/tracks/custom/add")
-                        .file(new MockMultipartFile("audio", "track.mp3", "audio/mpeg", new byte[]{1}))
-                        .file(new MockMultipartFile("image", "cover.jpg", "image/jpeg", new byte[]{1}))
-                        .param("id", "10")
-                        .param("title", "My Track"))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.violations[0].fieldName").value("image"));
-
-        verify(serviceFile).deleteFile("track.mp3");
-    }
-
-    @Test
-    void addCustomTrackRemovesBothFilesWhenPlaylistIsMissing() throws Exception {
+    void addCustomTrackReturnsExistingTrackForDuplicate() throws Exception {
         User user = user(1L, "owner@mail.ru", "owner");
         when(serviceUser.getUserFromAuthentication()).thenReturn(user);
-        when(serviceFile.uploadFile(isA(org.springframework.web.multipart.MultipartFile.class)))
-                .thenReturn(new Pair<>(true, "track.mp3"), new Pair<>(true, "cover.jpg"));
-        doReturn(ResponseEntity.notFound().build()).when(servicePlaylistTracks)
-                .addNewTrack(any(PlaylistTracksAddDT0.class), eq("track.mp3"), eq("cover.jpg"), eq(user));
-
+        doReturn(ResponseEntity.status(409).body(new DuplicateTrackResponse("DUPLICATE_TRACK", 42L, false)))
+                .when(servicePlaylistTracks).addNewTrack(any(PlaylistTracksAddDT0.class), eq(user));
         mockMvc.perform(multipart("/playlist/tracks/custom/add")
                         .file(new MockMultipartFile("audio", "track.mp3", "audio/mpeg", new byte[]{1}))
-                        .file(new MockMultipartFile("image", "cover.jpg", "image/jpeg", new byte[]{1}))
-                        .param("id", "10")
-                        .param("title", "My Track"))
-                .andExpect(status().isNotFound());
-
-        verify(serviceFile).deleteFile("track.mp3");
-        verify(serviceFile).deleteFile("cover.jpg");
+                        .param("id", "10").param("title", "My Track"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DUPLICATE_TRACK"))
+                .andExpect(jsonPath("$.trackId").value(42))
+                .andExpect(jsonPath("$.alreadyInPlaylist").value(false));
     }
 
     @Test
-    void addCustomTrackReturnsConflictWhenAudioUploadFails() throws Exception {
-        when(serviceFile.uploadFile(isA(org.springframework.web.multipart.MultipartFile.class))).thenReturn(new Pair<>(false, ""));
+    void addCustomTrackPreservesTheUploadValidationErrors() throws Exception {
+        User user = user(1L, "owner@mail.ru", "owner");
+        when(serviceUser.getUserFromAuthentication()).thenReturn(user);
+        when(servicePlaylistTracks.addNewTrack(any(PlaylistTracksAddDT0.class), eq(user)))
+                .thenThrow(new ErrorImgFile("Invalid cover"), new ErrorMusicFile("Invalid audio"));
 
         mockMvc.perform(multipart("/playlist/tracks/custom/add")
-                        .file(new MockMultipartFile("audio", "track.mp3", "audio/mpeg", "track".getBytes()))
-                        .param("id", "10")
-                        .param("title", "My Track"))
+                        .file(new MockMultipartFile("audio", "track.mp3", "audio/mpeg", new byte[]{1}))
+                        .param("id", "10").param("title", "My Track"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.violations[0].fieldName").value("image"));
+        mockMvc.perform(multipart("/playlist/tracks/custom/add")
+                        .file(new MockMultipartFile("audio", "track.mp3", "audio/mpeg", new byte[]{1}))
+                        .param("id", "10").param("title", "My Track"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.violations[0].fieldName").value("audio"));
     }

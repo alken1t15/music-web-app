@@ -11,6 +11,8 @@ import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -291,11 +293,34 @@ public class ServiceFile {
         }
     }
 
+    void deleteOnRollback(String filename) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == STATUS_ROLLED_BACK) {
+                    deleteFile(filename);
+                }
+            }
+        });
+    }
+
     /**
      * Deletes a previously uploaded image or audio file.
      * Unsupported extensions are rejected before touching the filesystem.
      */
     public Boolean deleteFile(String filename) {
+        return deleteFile(filename, false, false);
+    }
+
+    boolean deleteQueuedFile(String filename, boolean legacy) {
+        return deleteFile(filename, true, legacy);
+    }
+
+    private boolean deleteFile(String filename, boolean queued, boolean legacy) {
+        if (filename.contains("/") || filename.contains("\\") || filename.contains(":")) {
+            return false;
+        }
+
         int dotIndex = filename.lastIndexOf(".");
         if (dotIndex == -1) {
             LOGGER.warn("Отсутствует расширение у файла");
@@ -322,8 +347,35 @@ public class ServiceFile {
         Path filePath = uploadPath.resolve(filename);
 
         try {
-            Files.delete(filePath);
-            LOGGER.info("Файл успешно удален " + filename);
+            if (queued && !Files.isDirectory(uploadPath)) {
+                return false;
+            }
+            if (Files.isDirectory(filePath, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+                return false;
+            }
+            if (!queued) {
+                Files.delete(filePath);
+                return true;
+            }
+            if (Files.deleteIfExists(filePath)) {
+                LOGGER.info("Файл успешно удален {}", filename);
+            } else if (legacy && Files.isDirectory(uploadPath)) {
+                // The original tombstones stored only a lower-case filename.
+                try (var paths = Files.list(uploadPath)) {
+                    var matches = paths.filter(path -> path.getFileName().toString().equalsIgnoreCase(filename))
+                            .limit(2).toList();
+                    if (matches.size() > 1) {
+                        LOGGER.warn("Неоднозначное имя файла для удаления: {}", filename);
+                        return false;
+                    }
+                    if (!matches.isEmpty()) {
+                        if (Files.isDirectory(matches.getFirst(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+                            return false;
+                        }
+                        Files.deleteIfExists(matches.getFirst());
+                    }
+                }
+            }
         } catch (IOException e) {
             LOGGER.warn("Не удалось удалить файл по причине: {} ", e.getMessage());
             return false;

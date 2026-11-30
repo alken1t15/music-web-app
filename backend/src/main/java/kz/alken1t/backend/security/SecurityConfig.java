@@ -1,6 +1,7 @@
 package kz.alken1t.backend.security;
 
 import jakarta.annotation.Resource;
+import jakarta.servlet.DispatcherType;
 import lombok.AllArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -33,6 +34,11 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/authenticate","/register","/v3/**","/swagger-ui/**").permitAll()
+                        // The original export request authenticates before opening the CSV stream.
+                        .requestMatchers(request -> request.getDispatcherType() == DispatcherType.ASYNC
+                                && "GET".equals(request.getMethod())
+                                && request.getRequestURI().equals(request.getContextPath() + "/history/export")).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/admin/files/cleanup").hasRole("admin")
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

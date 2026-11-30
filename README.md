@@ -109,11 +109,7 @@ Create the database:
 createdb -U postgres music_web_app
 ```
 
-Apply the demo SQL script:
-
-```powershell
-psql -U postgres -d music_web_app -f backend\base\query.sql
-```
+Flyway applies the schema migrations when the backend starts.
 
 Docker option:
 
@@ -127,7 +123,6 @@ docker run --name music-web-app-postgres `
   -p 5432:5432 `
   -d postgres:latest
 
-Get-Content -Raw backend\base\query.sql | docker exec -i music-web-app-postgres psql -U postgres -d music_web_app
 ```
 
 Docker Compose option:
@@ -136,6 +131,12 @@ Docker Compose option:
 $env:POSTGRES_PASSWORD="postgres"
 docker compose -f backend\compose.yaml up -d
 ```
+
+For an existing database created with the old `backend/base/query.sql`, back it up and set
+`SPRING_FLYWAY_BASELINE_ON_MIGRATE=true` for the first backend startup. This records the
+existing schema as version 1 and applies later migrations. Remove the variable after startup.
+On a fresh local development database, you can optionally load `backend/base/demo_accounts.sql`
+immediately after migration and before creating users or playlists.
 
 ## File Storage Setup
 
@@ -311,7 +312,7 @@ Multipart requests are used for file upload, playlist cover upload, and custom t
 1. Install JDK 21+, Maven, PostgreSQL or Docker, Node.js 22+.
 2. Set `DB_PASSWORD` and `JWT_SECRET`.
 3. Create the PostgreSQL database `music_web_app`.
-4. Run `backend/base/query.sql`.
+4. Start the backend to apply Flyway migrations.
 5. Create the audio and image storage folders.
 6. Start backend:
 
@@ -377,7 +378,7 @@ CD job:
 - Real secrets must be provided through environment variables.
 - Do not commit real `.env` files.
 - `JWT_SECRET` must be unique for every deployment and at least 32 characters long.
-- Demo users and demo passwords from `backend/base/query.sql` are public development data.
+- Optional accounts in `backend/base/demo_accounts.sql` are for local development only.
 - If an old secret was ever committed to Git history, treat it as compromised and rotate it.
 
 ## License

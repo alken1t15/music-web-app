@@ -26,6 +26,7 @@ public class SavedPlaylists {
 
     @ManyToOne()
     @JoinColumn(name = "playlist_id")
+    @org.hibernate.annotations.OnDelete(action = org.hibernate.annotations.OnDeleteAction.CASCADE)
     private Playlists playlist;
 
     @ManyToOne()

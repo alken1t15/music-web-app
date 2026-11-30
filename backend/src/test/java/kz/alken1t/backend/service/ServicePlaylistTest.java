@@ -42,6 +42,9 @@ class ServicePlaylistTest {
     @Mock
     private RepositoryPlaylistTracks repositoryPlaylistTracks;
 
+    @Mock
+    private kz.alken1t.backend.service.ServiceFileCleanup cleanup;
+
     @InjectMocks
     private ServicePlaylist servicePlaylist;
 
@@ -49,7 +52,7 @@ class ServicePlaylistTest {
     void getPlayListByIdReturnsNotFoundWhenPlaylistMissing() {
         when(repositoryPlaylist.findById(99L)).thenReturn(Optional.empty());
 
-        ResponseEntity<?> response = servicePlaylist.getPlayListById(99L);
+        ResponseEntity<?> response = servicePlaylist.getPlayListById(99L, null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(response.getBody()).isEqualTo("Плейлист не был найден по id");
@@ -63,7 +66,7 @@ class ServicePlaylistTest {
         playlist.setPlaylistTracks(List.of(playlistTrack(playlist, firstTrack, 1)));
         when(repositoryPlaylist.findById(10L)).thenReturn(Optional.of(playlist));
 
-        ResponseEntity<?> response = servicePlaylist.getPlayListById(10L);
+        ResponseEntity<?> response = servicePlaylist.getPlayListById(10L, user);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         PlaylistDTO body = (PlaylistDTO) response.getBody();
@@ -167,7 +170,8 @@ class ServicePlaylistTest {
     void deletePlayListDeletesExistingPlaylist() {
         Playlists playlist = playlist(10L, "Favorite", false, user(1L, "owner@mail.ru", "owner"));
 
-        ResponseEntity<?> response = servicePlaylist.deletePlayList(playlist);
+        when(repositoryPlaylist.lockOwnedPlaylist(10L, 1L)).thenReturn(Optional.of(playlist));
+        ResponseEntity<?> response = servicePlaylist.deletePlayList(10L, playlist.getUser(), List.of());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         verify(repositoryPlaylist).delete(playlist);

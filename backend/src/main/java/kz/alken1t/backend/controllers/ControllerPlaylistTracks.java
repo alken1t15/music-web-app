@@ -1,23 +1,24 @@
 package kz.alken1t.backend.controllers;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
+import kz.alken1t.backend.dto.DuplicateTrackResponse;
 import kz.alken1t.backend.dto.PlayListTrackAddMusicDTO;
+import kz.alken1t.backend.dto.BulkPlaylistTracksRequest;
+import kz.alken1t.backend.dto.BulkPlaylistTracksResponse;
 import kz.alken1t.backend.dto.PlaylistTrackOrderDTO;
 import kz.alken1t.backend.dto.PlaylistTracksAddDT0;
 import kz.alken1t.backend.entity.User;
-import kz.alken1t.backend.exception.ErrorImgFile;
-import kz.alken1t.backend.exception.ErrorMusicFile;
-import kz.alken1t.backend.service.ServiceFile;
+import kz.alken1t.backend.exception.ValidationErrorResponse;
 import kz.alken1t.backend.service.ServicePlaylistTracks;
 import kz.alken1t.backend.service.ServiceUser;
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.math3.util.Pair;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -31,53 +32,32 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "Контроллер для работы с внутренностями плейлиста", description = "Контроллер который отвечает за работу с внутренними деталями плейлистов")
 public class ControllerPlaylistTracks {
     private final ServicePlaylistTracks servicePlaylistTracks;
-    private final ServiceFile serviceFile;
     private final ServiceUser serviceUser;
 
     @PostMapping(path = "/custom/add", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @SecurityRequirement(name = "JWT")
-    @Operation(summary = "Добавление своей музыки с устройства в плейлист", description = "Добавление своей музыки с устройства в плейлист")
-    @ApiResponse(responseCode = "403", description = "Отказано в доступе")
-    @ApiResponse(responseCode = "409", description = "Не удалось сохранить фотографию или музыку")
-    @ApiResponse(responseCode = "404", description = "Не найден плейлист в который нужно было добавить музыку")
-    @ApiResponse(responseCode = "200", description = "Песня добавилась в плейлист")
+    @Operation(summary = "Загрузить MP3 в свой плейлист",
+            description = """
+                    При совпадении содержимого с вашей предыдущей загрузкой возвращается DUPLICATE_TRACK
+                    с ID трека. Чтобы использовать этот трек, передайте его ID как musicId в POST /playlist/tracks/add.
+                    """)
+    @ApiResponse(responseCode = "409", description = "Дублирующийся MP3 или ошибка загрузки файла",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                    schema = @Schema(oneOf = {DuplicateTrackResponse.class, ValidationErrorResponse.class})))
+    @ApiResponse(responseCode = "404", description = "Плейлист недоступен для загрузки")
+    @ApiResponse(responseCode = "200", description = "Трек загружен и добавлен в плейлист")
     public ResponseEntity<?> addCustomTrackPlaylist(@Valid @ModelAttribute PlaylistTracksAddDT0 dto) {
-        User user = serviceUser.getUserFromAuthentication();
-        String audioFilename = null;
-        String imageFilename = null;
-        boolean saved = false;
+        return servicePlaylistTracks.addNewTrack(dto, serviceUser.getUserFromAuthentication());
+    }
 
-        try {
-            Pair<Boolean, String> audio = serviceFile.uploadFile(dto.getAudio());
-            if (!audio.getFirst()) {
-                throw new ErrorMusicFile("Не удалось сохранить музыку");
-            }
-            audioFilename = audio.getSecond();
-
-            if (dto.getImage() != null && !dto.getImage().isEmpty()) {
-                Pair<Boolean, String> image = serviceFile.uploadFile(dto.getImage());
-                if (!image.getFirst()) {
-                    throw new ErrorImgFile("Не удалось сохранить изображение");
-                }
-                imageFilename = image.getSecond();
-            }
-
-            ResponseEntity<?> response = servicePlaylistTracks.addNewTrack(dto, audioFilename, imageFilename, user);
-            saved = response.getStatusCode().is2xxSuccessful();
-            return response;
-        } finally {
-            if (!saved) {
-                try {
-                    if (imageFilename != null) {
-                        serviceFile.deleteFile(imageFilename);
-                    }
-                } finally {
-                    if (audioFilename != null) {
-                        serviceFile.deleteFile(audioFilename);
-                    }
-                }
-            }
-        }
+    @PostMapping("/{playlistId}/bulk")
+    @SecurityRequirement(name = "JWT")
+    @Operation(summary = "Добавить несколько треков в плейлист",
+            description = "Порядок новых треков соответствует запросу. Ответ содержит результат для каждого ID.")
+    @ApiResponse(responseCode = "404", description = "Плейлист не найден")
+    public BulkPlaylistTracksResponse addTracks(@PathVariable @Positive Long playlistId,
+                                                @RequestBody @Valid BulkPlaylistTracksRequest request) {
+        return servicePlaylistTracks.addTracks(playlistId, request.trackIds(), serviceUser.getUserFromAuthentication());
     }
 
     @PostMapping("/add")

@@ -25,12 +25,17 @@ public class ListeningHistory {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "track_id", insertable = false, updatable = false)
+    @org.hibernate.annotations.OnDelete(action = org.hibernate.annotations.OnDeleteAction.CASCADE)
     private Tracks track;
 
     @Column(length = 100)
     private String device;
 
-    public ListeningHistory(ListeningHistoryId id, String device) {
+    @Column(name = "event_id")
+    private java.util.UUID eventId;
+
+    public ListeningHistory(ListeningHistoryId id, String device, java.util.UUID eventId) {
+        this.eventId = eventId;
         this.id = id;
         this.device = device;
     }

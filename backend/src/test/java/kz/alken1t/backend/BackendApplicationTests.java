@@ -162,8 +162,9 @@ class BackendApplicationTests {
             assertThat(tracks.count()).isEqualTo(trackCount);
             assertThat(playlistTracks.findByPlaylistIdAndTrackTittle(playlist.getId(), "Unauthorized upload"))
                     .isEmpty();
-            assertThat(storage.resolve("music")).isEmptyDirectory();
-            assertThat(storage.resolve("images")).isEmptyDirectory();
+            try (var stored = Files.walk(storage)) {
+                assertThat(stored.filter(Files::isRegularFile).toList()).isEmpty();
+            }
         } finally {
             playlists.deleteById(playlist.getId());
             users.deleteById(otherUser.getId());
@@ -186,8 +187,7 @@ class BackendApplicationTests {
         long trackCount = tracks.count();
         var serviceUser = mock(ServiceUser.class);
         when(serviceUser.getUserFromAuthentication()).thenReturn(owner);
-        var controller = new ControllerPlaylistTracks(applicationContext.getBean(ServicePlaylistTracks.class),
-                applicationContext.getBean(ServiceFile.class), serviceUser);
+        var controller = new ControllerPlaylistTracks(applicationContext.getBean(ServicePlaylistTracks.class), serviceUser);
         doThrow(new DataIntegrityViolationException("Playlist link rejected"))
                 .when(playlistTracks).save(any());
 

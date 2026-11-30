@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
 import kz.alken1t.backend.dto.UserAuthDTO;
 import kz.alken1t.backend.dto.UserRegisterDTO;
+import kz.alken1t.backend.entity.Artists;
 import kz.alken1t.backend.entity.PlaylistTracks;
 import kz.alken1t.backend.entity.Playlists;
 import kz.alken1t.backend.entity.SavedPlaylists;
@@ -66,6 +67,7 @@ class MusicApiRegressionTest {
 
     @DynamicPropertySource
     static void mediaProperties(DynamicPropertyRegistry properties) {
+        properties.add("file.path.music", () -> storage.resolve("music").toString());
         properties.add("file.path.img", () -> storage.resolve("images").toString());
     }
 
@@ -87,6 +89,8 @@ class MusicApiRegressionTest {
     private RepositorySavedPlaylists savedItems;
     @Autowired
     private RepositoryAlbum albums;
+    @Autowired
+    private kz.alken1t.backend.repository.RepositoryArtist artists;
     @Autowired
     private PasswordEncoder passwords;
     @Autowired
@@ -131,7 +135,7 @@ class MusicApiRegressionTest {
     }
 
     @Test
-    void playlistLifecycleKeepsExistingCoverOnEditAndRemovesItOnDelete() throws Exception {
+    void playlistLifecycleKeepsCoverUntilDeletionCommits() throws Exception {
         User owner = users.save(user(null, "playlist@example.com", "playlist-owner"));
         String authorization = authorizationFor(owner);
         byte[] cover = {1, 2, 3};
@@ -162,7 +166,7 @@ class MusicApiRegressionTest {
 
         mvc.perform(delete("/playlist/delete/{id}", created.getId()).header(HttpHeaders.AUTHORIZATION, authorization))
                 .andExpect(status().isOk());
-        assertThat(coverPath).doesNotExist();
+        assertThat(coverPath).hasBinaryContent(cover);
         mvc.perform(get("/playlist/{id}", created.getId()).header(HttpHeaders.AUTHORIZATION, authorization))
                 .andExpect(status().isNotFound());
     }
@@ -186,6 +190,372 @@ class MusicApiRegressionTest {
             result.andExpect(jsonPath("$.length()").value(1))
                     .andExpect(jsonPath("$[0].title").value("Midnight Train"));
         }
+    }
+
+    @Test
+    void onlyUploadOwnerCanRenameTrackAndChangeItsCover() throws Exception {
+        var owner = users.save(user(null, "edit-track-owner@example.com", "edit-track-owner"));
+        var other = users.save(user(null, "edit-track-other@example.com", "edit-track-other"));
+        var track = track(null, "Original title");
+        track.setUserUploaded(true);
+        track.setUploadedBy(owner);
+        tracks.save(track);
+        var catalog = tracks.save(track(null, "Catalog title"));
+        String route = "/tracks/uploads/" + track.getId();
+        String auth = authorizationFor(owner);
+        String oldCover = track.getCoverUrl();
+
+        mvc.perform(multipart(HttpMethod.PATCH, route).param("title", "Blocked"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(multipart(HttpMethod.PATCH, route).param("title", "Blocked")
+                        .header(HttpHeaders.AUTHORIZATION, authorizationFor(other)))
+                .andExpect(status().isNotFound());
+        mvc.perform(multipart(HttpMethod.PATCH, "/tracks/uploads/" + catalog.getId()).param("title", "Blocked")
+                        .header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isNotFound());
+
+        mvc.perform(multipart(HttpMethod.PATCH, route).header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isBadRequest());
+        mvc.perform(multipart(HttpMethod.PATCH, route).param("title", "    ")
+                        .header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isBadRequest());
+        mvc.perform(multipart(HttpMethod.PATCH, route).param("title", "x".repeat(256))
+                        .header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isBadRequest());
+        mvc.perform(multipart(HttpMethod.PATCH, route)
+                        .file(new MockMultipartFile("cover", "not-cover.mp3", "audio/mpeg", new byte[]{1}))
+                        .header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isConflict());
+        assertThat(tracks.findById(track.getId()).orElseThrow().getTitle()).isEqualTo("Original title");
+
+        mvc.perform(multipart(HttpMethod.PATCH, route).param("title", " Corrected title ")
+                        .header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(track.getId()))
+                .andExpect(jsonPath("$.title").value("Corrected title"))
+                .andExpect(jsonPath("$.coverUrl").value(oldCover));
+        mvc.perform(multipart(HttpMethod.PATCH, route)
+                        .file(new MockMultipartFile("cover", "updated.PNG", "image/png", new byte[]{2, 3}))
+                        .header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(track.getId()))
+                .andExpect(jsonPath("$.title").value("Corrected title"));
+
+        var updated = tracks.findById(track.getId()).orElseThrow();
+        assertThat(updated.getCoverUrl()).isNotEqualTo(oldCover);
+        mvc.perform(get("/file/image/" + updated.getCoverUrl()).header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isOk()).andExpect(content().bytes(new byte[]{2, 3}));
+        mvc.perform(get("/file/image/" + updated.getCoverUrl())
+                        .header(HttpHeaders.AUTHORIZATION, authorizationFor(other)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void uploadFindsLegacyTrackByBytesAndDoesNotExposeItToAnotherUser() throws Exception {
+        var owner = users.save(user(null, "dedupe-owner@example.com", "dedupe-owner"));
+        var other = users.save(user(null, "dedupe-other@example.com", "dedupe-other"));
+        var target = playlists.save(playlist(null, "Upload target", false, owner));
+        var otherTarget = playlists.save(playlist(null, "Other target", false, other));
+        byte[] bytes;
+        try (var input = getClass().getResourceAsStream("/files/get_lucky.mp3")) {
+            bytes = input.readAllBytes();
+        }
+        var legacy = track(null, "Old upload");
+        legacy.setAudioUrl("legacy-audio.mp3");
+        legacy.setUserUploaded(true);
+        legacy.setUploadedBy(owner);
+        tracks.save(legacy);
+        var dir = Files.createDirectories(storage.resolve("music"));
+        var legacyFile = Files.write(dir.resolve(legacy.getAudioUrl()), bytes);
+        String upload = "/playlist/tracks/custom/add";
+        String ownerAuth = authorizationFor(owner);
+        String otherAuth = authorizationFor(other);
+        try {
+            mvc.perform(multipart(upload)
+                            .file(new MockMultipartFile("audio", "changed-name.MP3", "audio/mpeg", bytes))
+                            .header(HttpHeaders.AUTHORIZATION, ownerAuth)
+                            .param("id", target.getId().toString()).param("title", "Changed title"))
+                    .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DUPLICATE_TRACK"))
+                    .andExpect(jsonPath("$.trackId").value(legacy.getId()))
+                    .andExpect(jsonPath("$.alreadyInPlaylist").value(false));
+            assertThat(tracks.findById(legacy.getId()).orElseThrow().getAudioSha256()).hasSize(64);
+            assertThat(playlistTracks.findAllByPlaylistId(target.getId())).isEmpty();
+
+            mvc.perform(multipart(upload)
+                            .file(new MockMultipartFile("audio", "changed-name.mp3", "audio/mpeg", bytes))
+                            .header(HttpHeaders.AUTHORIZATION, otherAuth)
+                            .param("id", target.getId().toString()).param("title", "Wrong playlist"))
+                    .andExpect(status().isNotFound());
+            mvc.perform(multipart(upload)
+                            .file(new MockMultipartFile("audio", "changed-name.mp3", "audio/mpeg", bytes))
+                            .header(HttpHeaders.AUTHORIZATION, otherAuth)
+                            .param("id", otherTarget.getId().toString()).param("title", "Independent upload"))
+                    .andExpect(status().isOk());
+            assertThat(playlistTracks.findAllByPlaylistId(otherTarget.getId())).singleElement()
+                    .satisfies(link -> assertThat(link.getTrack().getId()).isNotEqualTo(legacy.getId()));
+
+            byte[] differentBytes = java.util.Arrays.copyOf(bytes, bytes.length + 1);
+            mvc.perform(multipart(upload)
+                            .file(new MockMultipartFile("audio", "changed-name.mp3", "audio/mpeg", differentBytes))
+                            .header(HttpHeaders.AUTHORIZATION, otherAuth)
+                            .param("id", otherTarget.getId().toString()).param("title", "Different content"))
+                    .andExpect(status().isOk());
+            assertThat(playlistTracks.findAllByPlaylistId(otherTarget.getId())).hasSize(2);
+        } finally {
+            Files.deleteIfExists(legacyFile);
+        }
+    }
+
+    @Test
+    void playbackRejectsStaleUpdatesAndDoesNotExposeAnotherUsersProgress() throws Exception {
+        var owner = users.save(user(null, "playback-owner@example.com", "playback-owner"));
+        var other = users.save(user(null, "playback-other@example.com", "playback-other"));
+        var track = tracks.save(track(null, "Resume track"));
+        String auth = authorizationFor(owner);
+        String path = "/playback/progress";
+
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.revision").value(0))
+                .andExpect(jsonPath("$.position").isEmpty());
+        mvc.perform(put(path).contentType(MediaType.APPLICATION_JSON).header(HttpHeaders.AUTHORIZATION, auth)
+                        .content(json.writeValueAsBytes(Map.of("trackId", track.getId(), "positionMs", 1500, "expectedRevision", 0))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.revision").value(1));
+        mvc.perform(put(path).contentType(MediaType.APPLICATION_JSON).header(HttpHeaders.AUTHORIZATION, auth)
+                        .content(json.writeValueAsBytes(Map.of("trackId", track.getId(), "positionMs", 500, "expectedRevision", 0))))
+                .andExpect(status().isConflict());
+        mvc.perform(put(path).contentType(MediaType.APPLICATION_JSON).header(HttpHeaders.AUTHORIZATION, auth)
+                        .content(json.writeValueAsBytes(Map.of("trackId", track.getId(), "positionMs", 180001, "expectedRevision", 1))))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.revision").value(1))
+                .andExpect(jsonPath("$.position.track.id").value(track.getId()))
+                .andExpect(jsonPath("$.position.positionMs").value(1500));
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, authorizationFor(other)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.revision").value(0))
+                .andExpect(jsonPath("$.position").isEmpty());
+    }
+
+    @Test
+    void bulkPlaylistAddReportsEveryInputInOrderAndHidesPrivateTracks() throws Exception {
+        var owner = users.save(user(null, "bulk-owner@example.com", "bulk-owner"));
+        var other = users.save(user(null, "bulk-other@example.com", "bulk-other"));
+        var playlist = playlists.save(playlist(null, "Bulk target", false, owner));
+        var existing = addTrackLink(playlist, "Existing", 3).getTrack();
+        var newTrack = tracks.save(track(null, "New bulk track"));
+        var secondTrack = tracks.save(track(null, "Second bulk track"));
+        var hidden = track(null, "Hidden bulk track");
+        hidden.setUserUploaded(true);
+        hidden.setUploadedBy(other);
+        tracks.save(hidden);
+        flushAndClear();
+        String path = "/playlist/tracks/" + playlist.getId() + "/bulk";
+        var payload = Map.of("trackIds", List.of(newTrack.getId(), existing.getId(), hidden.getId(),
+                newTrack.getId(), secondTrack.getId(), Long.MAX_VALUE));
+
+        mvc.perform(jsonPost(path, payload).header(HttpHeaders.AUTHORIZATION, authorizationFor(other)))
+                .andExpect(status().isNotFound());
+        mvc.perform(jsonPost(path, payload).header(HttpHeaders.AUTHORIZATION, authorizationFor(owner)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.results[*].status").value(
+                        contains("ADDED", "DUPLICATE", "UNAVAILABLE", "DUPLICATE", "ADDED", "UNAVAILABLE")))
+                .andExpect(jsonPath("$.results[0].position").value(2))
+                .andExpect(jsonPath("$.results[4].position").value(3));
+        assertThat(playlistTracks.findAllByPlaylistId(playlist.getId()).stream().sorted(PlaylistTracks.BY_POSITION)
+                .map(link -> link.getTrack().getId()).toList())
+                .containsExactly(existing.getId(), newTrack.getId(), secondTrack.getId());
+    }
+
+    @Test
+    void cleanupDiagnosticsRequireAdminRole() throws Exception {
+        var listener = users.save(user(null, "diag-user@example.com", "diag-user"));
+        var admin = user(null, "diag-admin@example.com", "diag-admin");
+        admin.setRole("admin");
+        users.save(admin);
+        String path = "/admin/files/cleanup";
+
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, authorizationFor(listener)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, authorizationFor(admin)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.pending").value(0))
+                .andExpect(jsonPath("$.oldestAgeSeconds").isEmpty());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"q, '   '", "type, UNKNOWN", "page, -1", "size, 101"})
+    void catalogRejectsInvalidSearchParameters(String parameter, String value) throws Exception {
+        var user = users.save(user(null, "invalid-search@example.com", "invalid-search"));
+        var search = get("/catalog/search").param(parameter, value)
+                .header(HttpHeaders.AUTHORIZATION, authorizationFor(user));
+        if (!parameter.equals("q")) {
+            search.param("q", "track");
+        }
+        mvc.perform(search).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void playlistDeletionRoutesEnforceOwnershipAndValidateBodyBeforeDeleting() throws Exception {
+        var owner = users.save(user(null, "delete-owner@example.com", "delete-owner"));
+        var visitor = users.save(user(null, "delete-visitor@example.com", "delete-visitor"));
+        var playlist = playlists.save(playlist(null, "Delete test", false, owner));
+        String path = "/playlist/" + playlist.getId();
+        String ownerAuth = authorizationFor(owner);
+        String visitorAuth = authorizationFor(visitor);
+
+        mvc.perform(get(path + "/deletion-preview")).andExpect(status().isUnauthorized());
+        mvc.perform(get(path + "/deletion-preview").header(HttpHeaders.AUTHORIZATION, visitorAuth))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(path + "/deletion-preview").header(HttpHeaders.AUTHORIZATION, ownerAuth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.uploads").isEmpty());
+        mvc.perform(jsonPost(path + "/delete", Map.of("trackIds", List.of()))
+                        .header(HttpHeaders.AUTHORIZATION, visitorAuth))
+                .andExpect(status().isNotFound());
+        mvc.perform(jsonPost(path + "/delete", Map.of()).header(HttpHeaders.AUTHORIZATION, ownerAuth))
+                .andExpect(status().isBadRequest());
+        mvc.perform(jsonPost(path + "/delete", Map.of("trackIds", List.of(-1)))
+                        .header(HttpHeaders.AUTHORIZATION, ownerAuth))
+                .andExpect(status().isBadRequest());
+        assertThat(playlists.existsById(playlist.getId())).isTrue();
+        mvc.perform(jsonPost(path + "/delete", Map.of("trackIds", List.of()))
+                        .header(HttpHeaders.AUTHORIZATION, ownerAuth))
+                .andExpect(status().isOk());
+        assertThat(playlists.existsById(playlist.getId())).isFalse();
+    }
+
+    @Test
+    void catalogSearchIsPaginatedAndHidesPrivateUploads() throws Exception {
+        var owner = users.save(user(null, "catalog-owner@example.com", "catalog-owner"));
+        var other = users.save(user(null, "catalog-other@example.com", "catalog-other"));
+        tracks.save(track(null, "Catalog 100%"));
+        var privateTrack = track(null, "Catalog private");
+        privateTrack.setUserUploaded(true);
+        privateTrack.setUploadedBy(owner);
+        tracks.save(privateTrack);
+        albums.save(album(null, "Catalog album"));
+        var artist = new Artists();
+        artist.setUsername("Catalog artist");
+        artists.save(artist);
+        String ownerAuth = authorizationFor(owner);
+        String otherAuth = authorizationFor(other);
+
+        mvc.perform(get("/catalog/search").param("q", "catalog")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/catalog/search").param("q", "CATALOG").param("size", "1")
+                        .header(HttpHeaders.AUTHORIZATION, ownerAuth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].name").value("Catalog 100%"))
+                .andExpect(jsonPath("$.hasNext").value(true));
+        mvc.perform(get("/catalog/search").param("q", "catalog").param("page", "1").param("size", "1")
+                        .header(HttpHeaders.AUTHORIZATION, ownerAuth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].name").value("Catalog private"));
+        mvc.perform(get("/catalog/search").param("q", "catalog")
+                        .header(HttpHeaders.AUTHORIZATION, otherAuth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].name").value("Catalog 100%"));
+        mvc.perform(get("/catalog/search").param("q", "%").header(HttpHeaders.AUTHORIZATION, ownerAuth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1));
+        for (var entry : Map.of("ALBUM", "Catalog album", "ARTIST", "Catalog artist").entrySet()) {
+            mvc.perform(get("/catalog/search").param("q", "catalog").param("type", entry.getKey())
+                            .header(HttpHeaders.AUTHORIZATION, otherAuth))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].name").value(entry.getValue()));
+        }
+    }
+
+    @Test
+    void privateUploadChecksAllFileRoutesBeforeServingFullOrPartialContent() throws Exception {
+        var owner = users.save(user(null, "audio-owner@example.com", "audio-owner"));
+        var other = users.save(user(null, "audio-other@example.com", "audio-other"));
+        var playlist = playlists.save(playlist(null, "Private files", false, owner));
+        var track = track(null, "Private upload");
+        track.setUserUploaded(true);
+        track.setUploadedBy(owner);
+        track.setAudioUrl("private-upload.mp3");
+        track.setCoverUrl("private-upload.png");
+        tracks.save(track);
+        playlistTracks.save(new PlaylistTracks(playlist, track, LocalDateTime.now()));
+        Files.write(Files.createDirectories(storage.resolve("music")).resolve(track.getAudioUrl()), new byte[]{1, 2, 3, 4});
+        Files.write(Files.createDirectories(storage.resolve("images")).resolve(track.getCoverUrl()), new byte[]{5, 6});
+
+        String ownerAuth = authorizationFor(owner);
+        String otherAuth = authorizationFor(other);
+        for (String prefix : List.of("/file/audio/", "/file/get/")) {
+            mvc.perform(get(prefix + track.getAudioUrl()).header(HttpHeaders.RANGE, "bytes=1-2"))
+                    .andExpect(status().isUnauthorized());
+            mvc.perform(get(prefix + track.getAudioUrl()).header(HttpHeaders.AUTHORIZATION, otherAuth)
+                            .header(HttpHeaders.RANGE, "bytes=1-2"))
+                    .andExpect(status().isNotFound());
+            mvc.perform(get(prefix + "PRIVATE-UPLOAD.MP3").header(HttpHeaders.AUTHORIZATION, otherAuth))
+                    .andExpect(status().isNotFound());
+            mvc.perform(get(prefix + track.getAudioUrl()).header(HttpHeaders.AUTHORIZATION, ownerAuth)
+                            .header(HttpHeaders.RANGE, "bytes=1-2"))
+                    .andExpect(status().isPartialContent())
+                    .andExpect(content().bytes(new byte[]{2, 3}));
+        }
+        for (String prefix : List.of("/file/image/", "/file/get/")) {
+            mvc.perform(get(prefix + track.getCoverUrl())).andExpect(status().isUnauthorized());
+            mvc.perform(get(prefix + track.getCoverUrl()).header(HttpHeaders.AUTHORIZATION, otherAuth))
+                    .andExpect(status().isNotFound());
+            mvc.perform(get(prefix + track.getCoverUrl()).header(HttpHeaders.AUTHORIZATION, ownerAuth))
+                    .andExpect(status().isOk()).andExpect(content().bytes(new byte[]{5, 6}));
+        }
+
+        playlist.setIsPublic(true);
+        playlists.saveAndFlush(playlist);
+        mvc.perform(get("/file/audio/" + track.getAudioUrl()).header(HttpHeaders.AUTHORIZATION, otherAuth))
+                .andExpect(status().isOk()).andExpect(content().bytes(new byte[]{1, 2, 3, 4}));
+    }
+
+    @Test
+    void likesArePrivateIdempotentAndPaginated() throws Exception {
+        var listener = users.save(user(null, "likes-owner@example.com", "likes-owner"));
+        var other = users.save(user(null, "likes-other@example.com", "likes-other"));
+        var first = tracks.save(track(null, "First liked"));
+        var second = tracks.save(track(null, "Second liked"));
+        String auth = authorizationFor(listener);
+
+        mvc.perform(get("/tracks/likes")).andExpect(status().isUnauthorized());
+        for (Long id : List.of(first.getId(), first.getId(), second.getId())) {
+            mvc.perform(put("/tracks/{id}/like", id).header(HttpHeaders.AUTHORIZATION, auth))
+                    .andExpect(status().isNoContent());
+        }
+        mvc.perform(get("/tracks/likes").param("size", "1").header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].track.id").value(second.getId()))
+                .andExpect(jsonPath("$.hasNext").value(true));
+        mvc.perform(get("/tracks/likes").param("page", "1").param("size", "1").header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].track.id").value(first.getId()))
+                .andExpect(jsonPath("$.hasNext").value(false));
+        mvc.perform(get("/tracks/likes").header(HttpHeaders.AUTHORIZATION, authorizationFor(other)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items").isEmpty());
+        for (int attempt = 0; attempt < 2; attempt++) {
+            mvc.perform(delete("/tracks/{id}/like", first.getId()).header(HttpHeaders.AUTHORIZATION, auth))
+                    .andExpect(status().isNoContent());
+        }
+        mvc.perform(get("/tracks/likes").header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1));
+    }
+
+    @Test
+    void privatePlaylistDetailsSearchAndCollectionRespectVisibility() throws Exception {
+        var owner = users.save(user(null, "privacy-owner@example.com", "privacy-owner"));
+        var other = users.save(user(null, "privacy-other@example.com", "privacy-other"));
+        var playlist = playlists.save(playlist(null, "Private", false, owner));
+        addTrackLink(playlist, "Private track", 1);
+        flushAndClear();
+        String ownerAuth = authorizationFor(owner);
+        String otherAuth = authorizationFor(other);
+        var query = Map.of("id", playlist.getId(), "title", "Private");
+
+        mvc.perform(get("/playlist/{id}", playlist.getId())).andExpect(status().isUnauthorized());
+        mvc.perform(jsonPost("/playlist/find", query)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/playlist/{id}", playlist.getId()).header(HttpHeaders.AUTHORIZATION, ownerAuth))
+                .andExpect(status().isOk());
+        mvc.perform(jsonPost("/playlist/find", query).header(HttpHeaders.AUTHORIZATION, ownerAuth))
+                .andExpect(status().isOk());
+        mvc.perform(get("/playlist/{id}", playlist.getId()).header(HttpHeaders.AUTHORIZATION, otherAuth))
+                .andExpect(status().isNotFound());
+        mvc.perform(jsonPost("/playlist/find", query).header(HttpHeaders.AUTHORIZATION, otherAuth))
+                .andExpect(status().isConflict());
+        var save = Map.of("idPlaylist", playlist.getId());
+        mvc.perform(jsonPost("/collection/playlist/add", save)).andExpect(status().isUnauthorized());
+        mvc.perform(jsonPost("/collection/playlist/add", save).header(HttpHeaders.AUTHORIZATION, otherAuth))
+                .andExpect(status().isNotFound());
     }
 
     @Test

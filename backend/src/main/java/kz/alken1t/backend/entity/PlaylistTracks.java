@@ -25,10 +25,12 @@ public class PlaylistTracks {
 
     @ManyToOne
     @JoinColumn(name = "playlist_id", nullable = false)
+    @org.hibernate.annotations.OnDelete(action = org.hibernate.annotations.OnDeleteAction.CASCADE)
     private Playlists playlist;
 
     @ManyToOne
     @JoinColumn(name = "track_id", nullable = false)
+    @org.hibernate.annotations.OnDelete(action = org.hibernate.annotations.OnDeleteAction.CASCADE)
     private Tracks track;
 
     @Column(name = "added_at", nullable = false)

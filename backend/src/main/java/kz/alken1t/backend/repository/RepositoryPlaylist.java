@@ -14,6 +14,8 @@ import java.util.Optional;
 
 @Repository
 public interface RepositoryPlaylist extends JpaRepository<Playlists, Long> {
+    boolean existsByCoverUrlIgnoreCase(String filename);
+
     Playlists findByUserIdAndTitle(Long userId, String title);
 
     Optional<Playlists> findByUserIdAndId(Long userId, Long id);

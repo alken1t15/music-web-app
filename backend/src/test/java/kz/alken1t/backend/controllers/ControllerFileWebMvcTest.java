@@ -3,6 +3,7 @@ package kz.alken1t.backend.controllers;
 import kz.alken1t.backend.security.JWTUtil;
 import kz.alken1t.backend.security.UserDetailsServiceImpl;
 import kz.alken1t.backend.service.ServiceFile;
+import kz.alken1t.backend.service.ServiceTrackMedia;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -43,6 +44,9 @@ class ControllerFileWebMvcTest {
 
     @MockitoBean
     private ServiceFile serviceFile;
+
+    @MockitoBean
+    private ServiceTrackMedia trackMedia;
 
     @MockitoBean
     private JWTUtil jwtUtil;
@@ -157,7 +161,7 @@ class ControllerFileWebMvcTest {
         ServiceFile files = new ServiceFile();
         files.setMusic(storage.toString());
         files.setImg(storage.toString());
-        return standaloneSetup(new ControllerFile(files))
+        return standaloneSetup(new ControllerFile(files, org.mockito.Mockito.mock(ServiceTrackMedia.class)))
                 .setControllerAdvice(new ErrorHandlingControllerAdvice())
                 .build();
     }

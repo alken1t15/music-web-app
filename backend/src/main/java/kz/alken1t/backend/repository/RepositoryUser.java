@@ -12,6 +12,8 @@ import java.util.Optional;
 
 @Repository
 public interface RepositoryUser extends JpaRepository<User, Long> {
+    boolean existsByImageIgnoreCase(String filename);
+
     Optional<User> findByEmail(String email);
     Optional<User> findByUsername(String username);
 

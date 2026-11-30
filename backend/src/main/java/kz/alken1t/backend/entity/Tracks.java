@@ -35,6 +35,13 @@ public class Tracks {
     //Загружен пользователем?
     @Column(name = "is_user_uploaded")
     private boolean isUserUploaded;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "uploaded_by")
+    private User uploadedBy;
+
+    @Column(name = "audio_sha256", length = 64)
+    private String audioSha256;
+
     @ManyToOne
     @JoinColumn(name = "album_id")
     private Albums album;
