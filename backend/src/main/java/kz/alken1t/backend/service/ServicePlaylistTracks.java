@@ -29,6 +29,9 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 @Service
 public class ServicePlaylistTracks {
@@ -50,7 +53,7 @@ public class ServicePlaylistTracks {
      */
     @Transactional
     public ResponseEntity<?> addNewTrack(@Valid PlaylistTracksAddDT0 dto, String audio, String image, User user) {
-        Playlists playlist = repositoryPlaylist.findByUserIdAndId(user.getId(), dto.getId()).orElse(null);
+        Playlists playlist = repositoryPlaylist.lockOwnedPlaylist(dto.getId(), user.getId()).orElse(null);
         if (playlist == null) {
             LOGGER.warn("Не найден плейлист {} для добавления трека", dto.getId());
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Не удалось найти плейлист в который нужно добавить трек");
@@ -59,7 +62,7 @@ public class ServicePlaylistTracks {
         double durationSeconds = readDuration(audio);
         Tracks track = repositoryTracks.save(new Tracks(
                 dto.getTitle(), durationSeconds, audio, image == null ? defaultImg : image, true));
-        repositoryPlaylistTracks.save(new PlaylistTracks(playlist, track, LocalDateTime.now()));
+        appendTrack(playlist, track);
         return ResponseEntity.ok().build();
     }
 
@@ -83,8 +86,9 @@ public class ServicePlaylistTracks {
      * Adds an existing track to the current user's playlist.
      * Duplicate playlist-track links are rejected to keep the playlist clean.
      */
+    @Transactional
     public ResponseEntity<?> addNewTrackInPlayList(@Valid @RequestBody PlayListTrackAddMusicDTO dto, User user) {
-        Playlists playlist = repositoryPlaylist.findByUserIdAndId(user.getId(), dto.getIdPlayList()).orElse(null);
+        Playlists playlist = repositoryPlaylist.lockOwnedPlaylist(dto.getIdPlayList(), user.getId()).orElse(null);
         if (playlist == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Не удалось найти плейлист");
         }
@@ -94,11 +98,65 @@ public class ServicePlaylistTracks {
         }
         PlaylistTracks playlistTracks = repositoryPlaylistTracks.findByPlaylistIdAndTrackId(playlist.getId(), tracks.getId()).orElse(null);
         if (playlistTracks == null) {
-            repositoryPlaylistTracks.save(new PlaylistTracks(playlist, tracks, LocalDateTime.now()));
+            appendTrack(playlist, tracks);
             LOGGER.info("Добавление пользовательского трека в плейлист другого пользователя: {} трек: {} ", user.getUsername() ,tracks.getId());
             return ResponseEntity.ok("Трек добавился в плейлист");
         } else {
             return ResponseEntity.badRequest().body("Не удалось сохранить трек");
+        }
+    }
+
+    @Transactional
+    public ResponseEntity<Void> removeTrack(Long playlistId, Long playlistTrackId, User user) {
+        if (repositoryPlaylist.lockOwnedPlaylist(playlistId, user.getId()).isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        var links = orderedLinks(playlistId);
+        PlaylistTracks removed = links.stream()
+                .filter(link -> link.getId().equals(playlistTrackId))
+                .findFirst().orElse(null);
+        if (removed == null) {
+            return ResponseEntity.notFound().build();
+        }
+        repositoryPlaylistTracks.delete(removed);
+        setPositions(links.stream().filter(link -> link != removed).toList());
+        return ResponseEntity.noContent().build();
+    }
+
+    @Transactional
+    public ResponseEntity<?> reorderTracks(Long playlistId, List<Long> playlistTrackIds, User user) {
+        if (repositoryPlaylist.lockOwnedPlaylist(playlistId, user.getId()).isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        List<PlaylistTracks> links = repositoryPlaylistTracks.findAllByPlaylistId(playlistId);
+        Map<Long, PlaylistTracks> byId = new HashMap<>();
+        links.forEach(link -> byId.put(link.getId(), link));
+        // Removing each ID during lookup ensures duplicate IDs fail validation.
+        List<PlaylistTracks> reordered = playlistTrackIds.stream().map(byId::remove).toList();
+        if (!byId.isEmpty() || reordered.contains(null)) {
+            return ResponseEntity.badRequest().body("Укажите все записи треков плейлиста по одному разу");
+        }
+        setPositions(reordered);
+        return ResponseEntity.noContent().build();
+    }
+
+    private void appendTrack(Playlists playlist, Tracks track) {
+        List<PlaylistTracks> links = orderedLinks(playlist.getId());
+        setPositions(links);
+        PlaylistTracks newLink = new PlaylistTracks(playlist, track, LocalDateTime.now());
+        newLink.setTrackOrder(links.size() + 1);
+        repositoryPlaylistTracks.save(newLink);
+    }
+
+    private List<PlaylistTracks> orderedLinks(Long playlistId) {
+        return repositoryPlaylistTracks.findAllByPlaylistId(playlistId).stream()
+                .sorted(PlaylistTracks.BY_POSITION)
+                .toList();
+    }
+
+    private void setPositions(List<PlaylistTracks> links) {
+        for (int i = 0; i < links.size(); i++) {
+            links.get(i).setTrackOrder(i + 1);
         }
     }
 

@@ -12,6 +12,8 @@ import java.util.Optional;
 @Repository
 public interface RepositoryPlaylistTracks extends JpaRepository<PlaylistTracks, Long> {
 
+    List<PlaylistTracks> findAllByPlaylistId(Long playlistId);
+
     @Query("select p from PlaylistTracks p " +
             "where p.playlist.id = :id and p.playlist.user.id = :user and LOWER(p.track.title) like CONCAT('%', LOWER(:title), '%')")
     List<PlaylistTracks> findByPlaylistIdAndTrackTittleIfNotPublic(@Param("id") Long id, @Param("user") Long idUser, @Param("title") String title);

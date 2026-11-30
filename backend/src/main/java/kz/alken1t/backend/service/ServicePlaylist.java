@@ -57,12 +57,10 @@ public class ServicePlaylist {
         }
         PlaylistDTO playlistDTO = new PlaylistDTO(playlist.getId(), playlist.getTitle(), playlist.getCoverUrl(), playlist.getCreatedAt());
         List<PlaylistTracksDTO> playlistTracks = new ArrayList<>();
-        if (playlist.getPlaylistTracks().isEmpty()) {
-            playlistDTO.setInfoTracks(new ArrayList<>());
-            return ResponseEntity.ok(playlistDTO);
-        }
-        for (PlaylistTracks playlistTrack : playlist.getPlaylistTracks()) {
+        List<PlaylistTracks> links = playlist.getPlaylistTracks() == null ? List.of() : playlist.getPlaylistTracks();
+        for (PlaylistTracks playlistTrack : links.stream().sorted(PlaylistTracks.BY_POSITION).toList()) {
             PlaylistTracksDTO playlistTracksDTO = new PlaylistTracksDTO(playlistTrack.getAddedAt(), playlistTrack.getTrackOrder());
+            playlistTracksDTO.setPlaylistTrackId(playlistTrack.getId());
             playlistTracksDTO.setTrack(new TracksDTO(playlistTrack.getTrack().getId(), playlistTrack.getTrack().getTitle(), playlistTrack.getTrack().getDurationSec(), playlistTrack.getTrack().getAudioUrl(), playlistTrack.getTrack().getCoverUrl()));
             playlistTracks.add(playlistTracksDTO);
         }
@@ -145,7 +143,7 @@ public class ServicePlaylist {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Не был найден трек по названию: " + dto.getTitle());
         }
         List<TracksDTO> tracksDTO = new ArrayList<>();
-        for (PlaylistTracks playlistTracks : tracks) {
+        for (PlaylistTracks playlistTracks : tracks.stream().sorted(PlaylistTracks.BY_POSITION).toList()) {
             if (playlistTracks.getTrack()==null){
                 continue;
             }

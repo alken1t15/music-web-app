@@ -5,7 +5,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 import kz.alken1t.backend.dto.PlayListTrackAddMusicDTO;
+import kz.alken1t.backend.dto.PlaylistTrackOrderDTO;
 import kz.alken1t.backend.dto.PlaylistTracksAddDT0;
 import kz.alken1t.backend.entity.User;
 import kz.alken1t.backend.exception.ErrorImgFile;
@@ -88,6 +90,28 @@ public class ControllerPlaylistTracks {
     public ResponseEntity<?> findMusicInPlaylist(@Valid @RequestBody PlayListTrackAddMusicDTO dto) {
         User user = serviceUser.getUserFromAuthentication();
         return servicePlaylistTracks.addNewTrackInPlayList(dto, user);
+    }
+
+    @DeleteMapping("/{playlistId}/{playlistTrackId}")
+    @SecurityRequirement(name = "JWT")
+    @Operation(summary = "Удаление записи трека из своего плейлиста")
+    @ApiResponse(responseCode = "204", description = "Трек удалён из плейлиста")
+    @ApiResponse(responseCode = "404", description = "Не найден свой плейлист или запись трека")
+    public ResponseEntity<Void> removeTrack(@PathVariable @Positive Long playlistId,
+                                            @PathVariable @Positive Long playlistTrackId) {
+        return servicePlaylistTracks.removeTrack(playlistId, playlistTrackId, serviceUser.getUserFromAuthentication());
+    }
+
+    @PutMapping("/{playlistId}/order")
+    @SecurityRequirement(name = "JWT")
+    @Operation(summary = "Изменение порядка записей треков своего плейлиста",
+            description = "Передайте идентификаторы всех записей треков плейлиста в новом порядке")
+    @ApiResponse(responseCode = "204", description = "Порядок сохранён")
+    @ApiResponse(responseCode = "400", description = "Список идентификаторов некорректен")
+    @ApiResponse(responseCode = "404", description = "Не найден свой плейлист")
+    public ResponseEntity<?> reorderTracks(@PathVariable @Positive Long playlistId,
+                                           @Valid @RequestBody PlaylistTrackOrderDTO dto) {
+        return servicePlaylistTracks.reorderTracks(playlistId, dto.playlistTrackIds(), serviceUser.getUserFromAuthentication());
     }
 
 }

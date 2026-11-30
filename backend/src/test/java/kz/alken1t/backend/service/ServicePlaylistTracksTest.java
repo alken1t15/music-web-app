@@ -46,7 +46,7 @@ class ServicePlaylistTracksTest {
     @Test
     void addNewTrackInPlayListReturnsNotFoundWhenPlaylistMissing() {
         User user = user(1L, "owner@mail.ru", "owner");
-        when(repositoryPlaylist.findByUserIdAndId(1L, 10L)).thenReturn(Optional.empty());
+        when(repositoryPlaylist.lockOwnedPlaylist(10L, 1L)).thenReturn(Optional.empty());
 
         ResponseEntity<?> response = servicePlaylistTracks.addNewTrackInPlayList(new PlayListTrackAddMusicDTO(10L, 20L), user);
 
@@ -59,7 +59,7 @@ class ServicePlaylistTracksTest {
     void addNewTrackInPlayListReturnsNotFoundWhenTrackMissing() {
         User user = user(1L, "owner@mail.ru", "owner");
         Playlists playlist = playlist(10L, "Favorite", false, user);
-        when(repositoryPlaylist.findByUserIdAndId(1L, 10L)).thenReturn(Optional.of(playlist));
+        when(repositoryPlaylist.lockOwnedPlaylist(10L, 1L)).thenReturn(Optional.of(playlist));
         when(repositoryTracks.findById(20L)).thenReturn(Optional.empty());
 
         ResponseEntity<?> response = servicePlaylistTracks.addNewTrackInPlayList(new PlayListTrackAddMusicDTO(10L, 20L), user);
@@ -74,7 +74,7 @@ class ServicePlaylistTracksTest {
         User user = user(1L, "owner@mail.ru", "owner");
         Playlists playlist = playlist(10L, "Favorite", false, user);
         Tracks track = track(20L, "Get Lucky");
-        when(repositoryPlaylist.findByUserIdAndId(1L, 10L)).thenReturn(Optional.of(playlist));
+        when(repositoryPlaylist.lockOwnedPlaylist(10L, 1L)).thenReturn(Optional.of(playlist));
         when(repositoryTracks.findById(20L)).thenReturn(Optional.of(track));
         when(repositoryPlaylistTracks.findByPlaylistIdAndTrackId(10L, 20L)).thenReturn(Optional.empty());
 
@@ -93,7 +93,7 @@ class ServicePlaylistTracksTest {
         User user = user(1L, "owner@mail.ru", "owner");
         Playlists playlist = playlist(10L, "Favorite", false, user);
         Tracks track = track(20L, "Get Lucky");
-        when(repositoryPlaylist.findByUserIdAndId(1L, 10L)).thenReturn(Optional.of(playlist));
+        when(repositoryPlaylist.lockOwnedPlaylist(10L, 1L)).thenReturn(Optional.of(playlist));
         when(repositoryTracks.findById(20L)).thenReturn(Optional.of(track));
         when(repositoryPlaylistTracks.findByPlaylistIdAndTrackId(10L, 20L))
                 .thenReturn(Optional.of(new PlaylistTracks()));

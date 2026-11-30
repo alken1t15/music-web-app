@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 @Setter
 @NoArgsConstructor
 public class PlaylistTracksDTO {
+    private Long playlistTrackId;
     private TracksDTO track;
     private LocalDateTime addedAt;
     private Integer trackOrder;

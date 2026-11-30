@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 
 @Getter
 @Setter
@@ -14,6 +15,10 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PlaylistTracks {
+    public static final Comparator<PlaylistTracks> BY_POSITION = Comparator
+            .comparing(PlaylistTracks::getTrackOrder, Comparator.nullsLast(Comparator.naturalOrder()))
+            .thenComparing(PlaylistTracks::getId, Comparator.nullsLast(Comparator.naturalOrder()));
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

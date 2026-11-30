@@ -18,6 +18,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -84,6 +85,16 @@ public class ServiceSavedPlaylists {
         repositorySavedPlaylists.save(savedPlaylists);
         LOGGER.info("Альбом был успешно добавлен к пользователю, альбом: {}, пользователь: {} ", savedAlbumUserDTO.getIdAlbum(), user.getUsername());
         return ResponseEntity.ok().build();
+    }
+
+    @Transactional
+    public void removePlaylist(Long playlistId, User user) {
+        repositorySavedPlaylists.removeSavedPlaylist(user.getId(), playlistId);
+    }
+
+    @Transactional
+    public void removeAlbum(Long albumId, User user) {
+        repositorySavedPlaylists.removeSavedAlbum(user.getId(), albumId);
     }
 
     /**

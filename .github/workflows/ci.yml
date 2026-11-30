@@ -51,6 +51,50 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  backend-postgres:
+    name: Backend integration tests on PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: music_ci
+          POSTGRES_USER: music_ci
+          POSTGRES_PASSWORD: music_ci
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U music_ci -d music_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      POSTGRES_TEST_USER: music_ci
+      POSTGRES_TEST_PASSWORD: music_ci
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Initialize PostgreSQL from the application schema
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$POSTGRES_CONTAINER" psql -X -v ON_ERROR_STOP=1 --single-transaction -U music_ci -d music_ci < base/query.sql
+
+      - name: Run PostgreSQL integration tests
+        env:
+          POSTGRES_TEST_URL: jdbc:postgresql://localhost:${{ job.services.postgres.ports[5432] }}/music_ci
+        run: mvn -B -Dtest=PostgresIntegrationTest test
+
   frontend:
     name: Frontend build
     runs-on: ubuntu-latest
