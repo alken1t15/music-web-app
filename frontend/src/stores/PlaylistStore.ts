@@ -1,3 +1,4 @@
+import { isAxiosError } from "axios";
 import { defineStore } from "pinia";
 import { useAuth } from "../composables/useAuth";
 import { computed, ref } from "vue";
@@ -10,6 +11,12 @@ import { useToast } from "../composables/useToast";
 import getErrorMessage from "../utils/getErrorMessage";
 import { useLoadingStore } from "./LoadingStore";
 
+export type DuplicateUpload = {
+  code: "DUPLICATE_TRACK";
+  trackId: number;
+  alreadyInPlaylist: boolean;
+};
+
 export const usePlaylistStore = defineStore("playlist", () => {
   const userStore = useUserStore();
   const modalStore = useModalStore();
@@ -18,29 +25,44 @@ export const usePlaylistStore = defineStore("playlist", () => {
   const { token } = useAuth();
 
   // строго типизируем массив ошибок
-  const { success: successMessage } = useToast();
+  const { success: successMessage, error: showError } = useToast();
 
   const router = useRouter();
 
   const playlist = ref<Playlist | null>(null);
 
-  const addTrackToPlaylist = async (formData: FormData) => {
-    try {
-      await api.post("/playlist/tracks/custom/add", formData, {
-        headers: {
-          Authorization: `Bearer ${token.value}`,
-          "Content-Type": "multipart/form-data",
-        },
-      });
+  const refreshAfterTrackAdded = async (id: number) => {
+    if (playlist.value?.id === id) {
+      await fetchPlaylist(id);
+    }
+    modalStore.closeModal();
+  };
 
-      if (playlist.value) {
-        await fetchPlaylist(playlist.value?.id);
-      }
-      modalStore.closeModal();
-      successMessage(`Трек успешно добавен ${formData.get("title")}`);
+  const addTrackToPlaylist = async (formData: FormData): Promise<DuplicateUpload | null> => {
+    try {
+      await api.post("/playlist/tracks/custom/add", formData);
+      await refreshAfterTrackAdded(Number(formData.get("id")));
+      successMessage("Трек добавлен в плейлист");
     } catch (error: unknown) {
-      const errorMessage = getErrorMessage(error);
-      console.log(errorMessage);
+      if (isAxiosError<Partial<DuplicateUpload>>(error) && error.response?.status === 409) {
+        const duplicate = error.response.data;
+        if (duplicate?.code === "DUPLICATE_TRACK" && typeof duplicate.trackId === "number"
+            && typeof duplicate.alreadyInPlaylist === "boolean") {
+          return { code: duplicate.code, trackId: duplicate.trackId, alreadyInPlaylist: duplicate.alreadyInPlaylist };
+        }
+      }
+      showError(getErrorMessage(error).message);
+    }
+    return null;
+  };
+
+  const addExistingTrack = async (playlistId: number, trackId: number) => {
+    try {
+      await api.post("/playlist/tracks/add", { idPlayList: playlistId, musicId: trackId });
+      await refreshAfterTrackAdded(playlistId);
+      successMessage("Существующий трек добавлен в плейлист");
+    } catch (error: unknown) {
+      showError(getErrorMessage(error).message);
     }
   };
 
@@ -190,6 +212,7 @@ export const usePlaylistStore = defineStore("playlist", () => {
     deletePlaylist,
     editingPlaylist,
     addTrackToPlaylist,
+    addExistingTrack,
     findTrackInPlaylist,
     getTracks,
   };

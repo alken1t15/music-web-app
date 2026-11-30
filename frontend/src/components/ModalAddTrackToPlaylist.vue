@@ -1,71 +1,80 @@
-<script setup>
+<script setup lang="ts">
+import { onBeforeUnmount, ref } from "vue";
+import { useRoute } from "vue-router";
 import ModalLayout from "../layouts/ModalLayout.vue";
 import ButtonBaseLayout from "./ButtonBase.vue";
 import TitleBase from "./TitleBase.vue";
 import BaseInputLayout from "../layouts/InputBaseLayout.vue";
-import { ref, computed, watch } from "vue";
-import { usePlaylistStore } from "../stores/PlaylistStore";
+import { usePlaylistStore, type DuplicateUpload } from "../stores/PlaylistStore";
 import { useFileImage } from "../composables/useFIleImage";
 import { useToast } from "../composables/useToast";
 import { useModalStore } from "../stores/ModalStore";
 import { useFileTrack } from "../composables/useFileTrack";
-import { truncateText, truncateFileName } from "../utils/truncateText";
-import { useRoute } from "vue-router";
+import { truncateFileName } from "../utils/truncateText";
 import UploadImage from "./UploadImage.vue";
 import getIcon from "../utils/getIcon";
-import BaseInput from "./BaseInput.vue";
 
 const modalStore = useModalStore();
-
-const {
-  previewImage,
-  file: fileImage,
-  OnFileImageChange,
-  resetOnFileImageChange,
-} = useFileImage();
-
-const {
-  file: fileTrack,
-  fileUrl,
-  onChangeFile: onChangeFileTrack,
-  removeFile,
-} = useFileTrack();
-const { success: successMessage, error: errorMessage } = useToast();
-
-const fileInputTrackRef = (ref < HTMLInputElement) | (null > null);
-const fileInputImageRef = (ref < HTMLInputElement) | (null > null);
+const playlistStore = usePlaylistStore();
+const route = useRoute();
+const { error: showError } = useToast();
+const { previewImage, file: fileImage, OnFileImageChange, resetOnFileImageChange } = useFileImage();
+const { file: fileTrack, onChangeFile: onChangeFileTrack, removeFile } = useFileTrack();
 
 const titleTrack = ref("");
+const pending = ref(false);
+const duplicate = ref<(DuplicateUpload & { playlistId: number }) | null>(null);
 
-const route = useRoute();
-const playlistId = Number(route.params.playlistId);
+onBeforeUnmount(removeFile);
 
-const playlistStore = usePlaylistStore();
+const changeTrack = (event: Event) => {
+  onChangeFileTrack(event);
+  titleTrack.value = fileTrack.value?.name.replace(/\.mp3$/i, "").slice(0, 255) ?? "";
+  duplicate.value = null;
+};
 
-const handleAddTrackToPlaylist = () => {
-  if (
-    !fileImage.value ||
-    !fileTrack.value ||
-    !titleTrack.value ||
-    titleTrack.value.trim() === ""
-  ) {
-    errorMessage("Не все поля были заполнены");
+const clearTrack = () => {
+  removeFile();
+  titleTrack.value = "";
+  duplicate.value = null;
+};
+
+const handleAddTrackToPlaylist = async () => {
+  if (pending.value) return;
+
+  const audio = fileTrack.value;
+  const title = titleTrack.value.trim();
+  const playlistId = Number(route.params.playlistId);
+  if (!audio || !/\.mp3$/i.test(audio.name) || !title) {
+    showError("Выберите MP3 и укажите название трека");
+    return;
   }
 
   const formData = new FormData();
+  formData.append("id", String(playlistId));
+  formData.append("title", title);
+  formData.append("audio", audio);
+  if (fileImage.value) formData.append("image", fileImage.value);
 
-  formData.append("id", playlistId);
-  formData.append("title", fileTrack.value.name);
-  if (fileTrack.value) {
-    formData.append("audio", fileTrack.value);
+  pending.value = true;
+  try {
+    const result = await playlistStore.addTrackToPlaylist(formData);
+    duplicate.value = result ? { ...result, playlistId } : null;
+  } finally {
+    pending.value = false;
   }
-  if (fileImage.value) {
-    formData.append("image", fileImage.value);
-  } else {
-    formData.append("image", "favorite.jpg");
-  }
+};
 
-  playlistStore.addTrackToPlaylist(formData);
+const useExistingUpload = async () => {
+  const existing = duplicate.value;
+  if (!existing || existing.alreadyInPlaylist || pending.value) return;
+
+  pending.value = true;
+  try {
+    await playlistStore.addExistingTrack(existing.playlistId, existing.trackId);
+  } finally {
+    pending.value = false;
+  }
 };
 </script>
 
@@ -85,7 +94,7 @@ const handleAddTrackToPlaylist = () => {
     </template>
 
     <template #body>
-      <div class="flex gap-4">
+      <fieldset :disabled="pending" class="flex gap-4">
         <UploadImage
           :is-editing="false"
           :preview-image="previewImage"
@@ -103,10 +112,9 @@ const handleAddTrackToPlaylist = () => {
                 v-if="!fileTrack"
                 type="file"
                 id="fileInputTrackRef"
-                ref="fileInputTrackRef"
                 class="hidden"
-                accept="audio/mpeg, .mp3, .mp4"
-                @change="onChangeFileTrack"
+                accept="audio/mpeg,.mp3"
+                @change="changeTrack"
               />
 
               <label
@@ -125,7 +133,7 @@ const handleAddTrackToPlaylist = () => {
                 </p>
                 <button
                   type="button"
-                  @click="removeFile"
+                  @click="clearTrack"
                   class="cursor-pointer absolute top-1/2 translate-y-[-50%] right-3 text-(--dark-theme-fifth) rounded-full w-6 h-6 flex items-center justify-center"
                   aria-label="Закрыть окно"
                 >
@@ -136,33 +144,41 @@ const handleAddTrackToPlaylist = () => {
             </template>
           </BaseInputLayout>
 
-          <!-- <BaseInputLayout>
-            <template #label>
-              <label> Название Трека </label>
-            </template>
-            <template #input>
-              <input
-                v-if="fileTrack"
-                type="text"
-                class="rounded w-full block py-1.5 px-2 ring-1 ring-inset ring-gray-400"
-                placeholder="Название Трека"
-                v-model="titleTrack"
-              />
-            </template>
-          </BaseInputLayout> -->
+          <div v-if="fileTrack" class="flex flex-col gap-1">
+            <label for="upload-track-title">Название трека</label>
+            <input
+              id="upload-track-title"
+              v-model="titleTrack"
+              type="text"
+              maxlength="255"
+              class="rounded-lg border border-(--dark-theme-forth) px-2 py-1.5"
+            />
+          </div>
         </div>
+      </fieldset>
+
+      <div v-if="duplicate" class="mt-4 rounded-lg border border-(--dark-theme-forth) p-3" role="status">
+        {{ duplicate.alreadyInPlaylist ? "Этот трек уже есть в плейлисте." : "Этот трек уже загружен. Можно добавить его в плейлист." }}
       </div>
     </template>
 
     <template #footer>
       <div class="flex justify-end">
         <ButtonBaseLayout
-          class="w-[250px] h-[40px]"
+          v-if="duplicate && !duplicate.alreadyInPlaylist"
+          :disabled="pending"
+          @click="useExistingUpload"
+          type="button"
+        >
+          {{ pending ? "Добавляем…" : "Добавить существующий трек" }}
+        </ButtonBaseLayout>
+        <ButtonBaseLayout
+          v-else-if="!duplicate"
+          :disabled="pending || !fileTrack || !titleTrack.trim()"
           @click="handleAddTrackToPlaylist"
           type="button"
-          aria-label="Создать плейлист"
         >
-          Загрузить трек в плейлист
+          {{ pending ? "Загружаем…" : "Загрузить трек" }}
         </ButtonBaseLayout>
       </div>
     </template>

@@ -25,8 +25,6 @@ const mapViolations = (violations: Violation[]): Record<string, string> => {
 
 const getErrorMessage = (error: unknown): ResponseApiError => {
   if (isAxiosError(error)) {
-    console.log("isAxiosError: ", error);
-
     if (!error.response) {
       return {
         status: 0,
@@ -35,44 +33,23 @@ const getErrorMessage = (error: unknown): ResponseApiError => {
     }
 
     const { data, status } = error.response as {
-      data: BackendDataErrorResponse;
+      data: BackendDataErrorResponse | string | null;
       status: number;
     };
 
-    if (status === 400 && Array.isArray(data.violations)) {
+    const body = typeof data === "object" ? data : null;
+    if (Array.isArray(body?.violations) && body.violations.length > 0) {
       return {
-        message: `${data.violations[0].fieldName} ${data.violations[0].message}`,
-        status: 400,
-        violations: mapViolations(data.violations),
-      };
-    } else if (status === 401) {
-      return {
-        message: data.error ?? "",
+        message: body.violations[0].message,
         status,
-      };
-    } else if (status === 403) {
-      return {
-        message: data.error ?? "",
-        status,
-      };
-    } else if (status === 404) {
-      return {
-        message: data.error ?? "Not Found",
-        status,
-      };
-    } else if (status === 409) {
-      return {
-        message: (error.response?.data as string) ?? "Conflict",
-        status,
+        violations: mapViolations(body.violations),
       };
     }
 
     return {
-      message: data.error ?? "Ошибка сервера",
+      message: (typeof data === "string" ? data : body?.error) || "Ошибка запроса",
       status,
     };
-
-    // data.violations
   } else if (error instanceof Error) {
     return {
       message: error.message,

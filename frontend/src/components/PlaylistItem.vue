@@ -19,7 +19,6 @@ import { usePlayerStore } from "../stores/PlayerStore";
 import { useClickOutside } from "../composables/useClickOutside";
 import EmptyMediaCard from "./EmptyMediaCard.vue";
 import NoSearchResult from "./NoSearchResult.vue";
-import { useFileStore } from "../stores/FileStore";
 
 const modalStore = useModalStore();
 const playlistStore = usePlaylistStore();
@@ -28,7 +27,6 @@ const { coverImage, getCoverImage, cleanUp } = useGetCoverImage();
 const loadingStore = useLoadingStore();
 const { isDropDownOpen, toggleDropDown } = useDropDown();
 const playerStore = usePlayerStore();
-const fileStore = useFileStore();
 
 const router = useRouter();
 const route = useRoute();
@@ -93,20 +91,6 @@ const plOptionsRef = ref<HTMLElement | null>(null);
 useClickOutside(plOptionsRef, () => {
   isDropDownOpen.value = false;
 });
-
-const fileDownloadRef = ref<HTMLInputElement | null>(null);
-
-const handleUploadTrack = (event: Event) => {
-  const target = event.target;
-
-  if (target instanceof HTMLInputElement) {
-    const file = target.files?.[0];
-
-    if (file) {
-      fileStore.uploadTrackToPlaylist(file, playlistId);
-    }
-  }
-};
 
 onMounted(async () => {
   await handleFetchPlaylist();
@@ -181,35 +165,14 @@ watch(querySearchTrack, () => {
         ></component>
       </button>
 
-      <input
-        type="file"
-        ref="fileDownloadRef"
-        @change="handleUploadTrack"
-        accept="audio/*"
-        class="hidden"
-      />
-
       <button
-        @click="fileDownloadRef?.click()"
-        class="bg-(--dark-theme-secondary) p-2 w-10 h-10 flex justify-center items-center rounded-full cursor-pointer hover:bg-(--dark-theme-third) transition-colors duration-600 ease-in-out"
-        aria-label="Загрузить трек"
-      >
-        <component
-          class="w-4 h-4 text-(--dark-theme-fifth)"
-          :is="getIcon('upload')"
-        ></component>
-      </button>
-
-      <!-- <button
+        type="button"
         @click="modalStore.openModal('ModalAddTrackToPlaylist')"
         class="bg-(--dark-theme-secondary) p-2 w-10 h-10 flex justify-center items-center rounded-full cursor-pointer hover:bg-(--dark-theme-third) transition-colors duration-600 ease-in-out"
         aria-label="Загрузить трек"
       >
-        <component
-          class="w-4 h-4 text-(--dark-theme-fifth)"
-          :is="getIcon('upload')"
-        ></component>
-      </button> -->
+        <component class="w-4 h-4 text-(--dark-theme-fifth)" :is="getIcon('upload')" />
+      </button>
 
       <div class="relative" ref="plOptionsRef">
         <button
