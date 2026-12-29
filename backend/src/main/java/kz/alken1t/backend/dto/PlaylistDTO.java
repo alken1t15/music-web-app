@@ -20,6 +20,8 @@ public class PlaylistDTO {
     private String coverUrl;
     private LocalDate createdAt;
     private List<PlaylistTracksDTO> infoTracks;
+    private boolean canManage;
+    private boolean favorites;
 
     public PlaylistDTO(Long id,String title, String coverUrl, LocalDate createdAt) {
         this.id = id;

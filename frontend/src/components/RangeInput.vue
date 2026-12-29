@@ -24,6 +24,7 @@ const toggleSeek = (isSeeking: boolean) => {
 
     if (playerStore.wasPlayingBefore) {
       playerStore.play();
+      playerStore.saveSeekPosition();
     } else {
       playerStore.pause();
     }
@@ -41,6 +42,7 @@ const toggleSeek = (isSeeking: boolean) => {
       :max="playerStore.duration"
       :value="playerStore.currentTime"
       @input="onSeek"
+      @change="playerStore.saveSeekPosition()"
       @mousedown="() => toggleSeek(true)"
       @mouseup="() => toggleSeek(false)"
       :style="{

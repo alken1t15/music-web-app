@@ -124,6 +124,20 @@ class PostgresIntegrationTest {
     private UserDetailsServiceImpl userDetails;
 
     @Test
+    void ownUploadsIncludeLegacyTracksWithoutAlbumTrackNumber() {
+        var owner = newOwner();
+        var other = newOwner();
+        Long id = jdbc.queryForObject("""
+                insert into tracks (title, duration_sec, is_user_uploaded, uploaded_by)
+                values ('Legacy detached upload', 12, true, ?) returning id
+                """, Long.class, owner.getId());
+
+        assertThat(trackService.ownUploads(owner, "DETACHED", 0, 10).items())
+                .extracting(TracksDTO::getId).containsExactly(id);
+        assertThat(trackService.ownUploads(other, "", 0, 10).items()).isEmpty();
+    }
+
+    @Test
     void editingUploadPreservesReferencesAndCleansUpTheRightCoverOnRollbackAndCommit() throws Exception {
         var owner = newOwner();
         var playlist = playlists.save(playlist(null, "Track edits", false, owner));

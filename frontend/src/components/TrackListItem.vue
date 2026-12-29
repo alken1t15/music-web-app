@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted } from "vue";
+import MediaImage from "./MediaImage.vue";
+import { computed, onUnmounted, watch } from "vue";
 import { type Track } from "../types/interfaces";
 import { usePlayerStore } from "../stores/PlayerStore";
 import { useGetCoverImage } from "../composables/usegetImageCover";
 
+import LikeTrackButton from "./LikeTrackButton.vue";
+import { formatTime } from "../utils/formatTime";
 import getIcon from "../utils/getIcon";
 
 const player = usePlayerStore();
@@ -14,12 +17,7 @@ const { track } = defineProps<{
   track: Track;
 }>();
 
-const formattedTime = computed(() => {
-  const _minutes = Math.floor(track.durationSec / 60);
-  const _seconds = track.durationSec % 60;
-
-  return `${_minutes}:${_seconds.toString().padStart(2, "0")}`;
-});
+const formattedTime = computed(() => formatTime(track.durationSec));
 
 const handlePlayTrack = () => {
   if (player.currentTrackId === track.id) {
@@ -34,7 +32,7 @@ const handleGetImageCover = () => {
   getCoverImage(track.coverUrl);
 };
 
-onMounted(handleGetImageCover);
+watch(() => track.coverUrl, handleGetImageCover, { immediate: true });
 
 onUnmounted(() => {
   cleanUp();
@@ -79,9 +77,9 @@ onUnmounted(() => {
       </div>
 
       <div>
-        <img
+        <MediaImage
           class="w-10 h-10 rounded object-cover flex-shrink-0"
-          :src="coverImage ? coverImage : '/favorite.jpg'"
+          :src="coverImage"
           alt="cover"
         />
       </div>
@@ -92,19 +90,10 @@ onUnmounted(() => {
       </figcaption>
     </figure>
 
-    <div
-      class="flex justify-between items-center gap-x-4 flex-shrink-0 max-md:hidden"
-    >
-      <component
-        :is="getIcon('heart')"
-        class="w-5 h-5 text-(--dark-theme-forth) transition-colors duration-300 ease-in hover:text-red-400"
-      ></component>
-
-      <p>{{ formattedTime }}</p>
-    </div>
-
-    <div class="md:hidden ml-2">
-      <i class="fa-solid fa-ellipsis"></i>
+    <div @click.stop class="ml-auto flex shrink-0 items-center gap-2 pl-3">
+      <span class="text-right text-sm tabular-nums">{{ formattedTime }}</span>
+      <LikeTrackButton :track-id="track.id" />
+      <slot name="actions" />
     </div>
   </div>
 </template>

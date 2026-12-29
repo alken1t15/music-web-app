@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import MediaImage from "./MediaImage.vue";
 import { usePlayerStore } from "../stores/PlayerStore";
 import { onMounted, onUnmounted, watch } from "vue";
 import { usePlaylistStore } from "../stores/PlaylistStore";
 import { useRoute } from "vue-router";
 import { formatTime } from "../utils/formatTime";
 import { truncateText } from "../utils/truncateText";
+import LikeTrackButton from "./LikeTrackButton.vue";
 import RangeInput from "./RangeInput.vue";
 import { useGetCoverImage } from "../composables/usegetImageCover";
 
@@ -58,8 +60,8 @@ onUnmounted(() => {
         </button>
       </div>
 
-      <img
-        :src="coverImage ? coverImage : '/favorite.jpg'"
+      <MediaImage
+        :src="coverImage"
         class="w-64 h-64 rounded-2xl my-10 object-cover"
       />
 
@@ -84,12 +86,6 @@ onUnmounted(() => {
       </div>
 
       <div class="flex justify-center gap-6 mt-6">
-        <button class="cursor-pointer" aria-label="Like">
-          <i
-            class="fa-solid fa-heart transition-colors duration-300 ease-in hover:text-red-400"
-          ></i>
-        </button>
-
         <button
           @click="() => playerStore.prevTrack()"
           class="cursor-pointer"
@@ -121,7 +117,7 @@ onUnmounted(() => {
 
         <button
           @click="playerStore.toggleLooping"
-          class="cursor-pointer"
+          class="grid size-7 cursor-pointer place-items-center"
           aria-label="Toggle loop"
         >
           <i
@@ -133,6 +129,7 @@ onUnmounted(() => {
             ]"
           ></i>
         </button>
+        <LikeTrackButton v-if="playerStore.currentTrack" :track-id="playerStore.currentTrack.id" />
       </div>
     </div>
   </transition>

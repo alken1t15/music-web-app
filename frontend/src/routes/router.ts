@@ -11,6 +11,7 @@ import PlaylistItem from "../components/PlaylistItem.vue";
 import { useAuth } from "../composables/useAuth";
 import UploadTrack from "../components/UploadTrack.vue";
 import AllPlaylists from "../components/AllPlaylists.vue";
+import LikedTracks from "../components/LikedTracks.vue";
 import Test from "../components/Test.vue";
 
 const routes = [
@@ -39,6 +40,10 @@ const routes = [
           requiresAuth: true,
         },
       },
+      { path: "/collection/likes", component: LikedTracks, meta: { requiresAuth: true } },
+      { path: "/search", component: () => import("../components/CatalogSearch.vue"), meta: { requiresAuth: true } },
+      { path: "/collection/uploads", component: () => import("../components/MyUploads.vue"), meta: { requiresAuth: true } },
+      { path: "/history", component: () => import("../components/ListeningHistory.vue"), meta: { requiresAuth: true } },
       {
         path: "/upload-track",
         component: UploadTrack,

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import MediaImage from "./MediaImage.vue";
+import { DEFAULT_AVATAR } from "../constants/mediaImages";
+import { useGetCoverImage } from "../composables/usegetImageCover";
+import { onUnmounted, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useUserStore } from "../stores/UserStore";
 import { useLoadingStore } from "../stores/LoadingStore";
@@ -13,6 +17,12 @@ import MediaCardList from "./MediaCardList.vue";
 import SectionMediaCardList from "./SectionMediaCardList.vue";
 
 const userStore = useUserStore();
+const { coverImage, getCoverImage, cleanUp } = useGetCoverImage();
+watch(() => userStore.currentUser?.img, (filename) => {
+  if (filename) void getCoverImage(filename);
+  else cleanUp();
+}, { immediate: true });
+onUnmounted(cleanUp);
 const loadingStore = useLoadingStore();
 const { isDropDownOpen, toggleDropDown, closeDropDown } = useDropDown();
 
@@ -26,10 +36,10 @@ useClickOutside(userDropdownRef, closeDropDown);
     class="bg-(--dark-theme-sixth) mx-[-1em] mt-[-1em] flex items-center gap-x-3 px-4 py-8 rounded-t-2xl mb-10"
   >
     <div>
-      <img
-        class="rounded-full w-50 h-50 aspect-square object-cover"
-        src="https://cdn.kanobu.ru/articles/pics/tmp/images/2024/8/12/5d762803-4ebc-4ba0-b42d-ff9ebaf6824c.jpg"
-        alt="profile picture"
+      <MediaImage
+        class="rounded-full bg-gray-300 w-50 h-50 aspect-square object-cover"
+              :src="coverImage" :fallback="DEFAULT_AVATAR"
+        alt="Аватар профиля"
       />
     </div>
     <div class="flex flex-col gap-y-4">

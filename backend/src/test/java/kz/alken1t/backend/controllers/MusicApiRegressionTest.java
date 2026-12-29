@@ -105,7 +105,7 @@ class MusicApiRegressionTest {
 
         User account = users.findByEmail(registration.getEmail()).orElseThrow();
         assertThat(passwords.matches(registration.getPassword(), account.getPassword())).isTrue();
-        var favorites = playlists.findByTitleAndUser("Favorite", account);
+        var favorites = playlists.findByTitleAndUser("Понравившиеся", account);
         assertThat(favorites).isNotNull();
         assertThat(favorites.getIsPublic()).isFalse();
         assertThat(storage.resolve("images").resolve(account.getImage())).isRegularFile();
@@ -190,6 +190,83 @@ class MusicApiRegressionTest {
             result.andExpect(jsonPath("$.length()").value(1))
                     .andExpect(jsonPath("$[0].title").value("Midnight Train"));
         }
+    }
+
+    @Test
+    void streamTicketSupportsByteRangesAndChecksAccessAgainAfterRevocation() throws Exception {
+        var owner = users.save(user(null, "stream-owner@example.com", "stream-owner"));
+        var listener = users.save(user(null, "stream-listener@example.com", "stream-listener"));
+        var playlist = playlists.save(playlist(null, "Stream sharing", true, owner));
+        var upload = track(null, "Stream ticket track");
+        upload.setUploadedBy(owner);
+        upload.setUserUploaded(true);
+        upload.setAudioUrl("stream-ticket-test.mp3");
+        tracks.save(upload);
+        playlistTracks.save(new PlaylistTracks(playlist, upload, LocalDateTime.now()));
+        var file = Files.write(Files.createDirectories(storage.resolve("music")).resolve(upload.getAudioUrl()),
+                new byte[]{10, 20, 30, 40, 50});
+
+        try {
+            String auth = authorizationFor(listener);
+            String ticketPath = "/tracks/" + upload.getId() + "/stream-ticket";
+            String streamPath = "/file/stream/" + upload.getId();
+            mvc.perform(get(ticketPath)).andExpect(status().isUnauthorized());
+            mvc.perform(get(streamPath)).andExpect(status().isUnauthorized());
+            var response = mvc.perform(get(ticketPath).header(HttpHeaders.AUTHORIZATION, auth))
+                    .andExpect(status().isOk()).andReturn();
+            String ticket = json.readTree(response.getResponse().getContentAsByteArray()).path("token").asText();
+
+            mvc.perform(get(streamPath).param("ticket", ticket).header(HttpHeaders.RANGE, "bytes=1-3"))
+                    .andExpect(status().isPartialContent())
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                            .string(HttpHeaders.CONTENT_RANGE, "bytes 1-3/5"))
+                    .andExpect(content().bytes(new byte[]{20, 30, 40}));
+            mvc.perform(get("/file/stream/{id}", upload.getId() + 1).param("ticket", ticket))
+                    .andExpect(status().isUnauthorized());
+            mvc.perform(get(streamPath).param("ticket", "not-a-ticket"))
+                    .andExpect(status().isUnauthorized());
+            mvc.perform(get(streamPath).param("ticket", ticket).header(HttpHeaders.RANGE, "bytes=9-12"))
+                    .andExpect(status().isRequestedRangeNotSatisfiable());
+
+            playlist.setIsPublic(false);
+            playlists.saveAndFlush(playlist);
+            mvc.perform(get(ticketPath).header(HttpHeaders.AUTHORIZATION, auth)).andExpect(status().isNotFound());
+            mvc.perform(get(streamPath).param("ticket", ticket).header(HttpHeaders.RANGE, "bytes=0-1"))
+                    .andExpect(status().isNotFound());
+        } finally {
+            Files.deleteIfExists(file);
+        }
+    }
+
+    @Test
+    void myUploadsIncludesOrphanedTracksWithPaginationAndOwnerIsolation() throws Exception {
+        var owner = users.save(user(null, "uploads-owner@example.com", "uploads-owner"));
+        var other = users.save(user(null, "uploads-other@example.com", "uploads-other"));
+        var first = track(null, "Personal First");
+        first.setUserUploaded(true);
+        first.setUploadedBy(owner);
+        tracks.save(first);
+        var second = track(null, "Personal Second");
+        second.setUserUploaded(true);
+        second.setUploadedBy(owner);
+        tracks.save(second);
+        var hidden = track(null, "Personal Other");
+        hidden.setUserUploaded(true);
+        hidden.setUploadedBy(other);
+        tracks.save(hidden);
+
+        String auth = authorizationFor(owner);
+        mvc.perform(get("/tracks/uploads").param("size", "1").header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].id").value(second.getId()))
+                .andExpect(jsonPath("$.hasNext").value(true));
+        mvc.perform(get("/tracks/uploads").param("q", "fIrSt").header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(first.getId()));
+        mvc.perform(get("/tracks/uploads").param("page", "1").param("size", "1").header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].id").value(first.getId()))
+                .andExpect(jsonPath("$.hasNext").value(false));
+        mvc.perform(get("/tracks/{id}", first.getId()).header(HttpHeaders.AUTHORIZATION, authorizationFor(other)))
+                .andExpect(status().isNotFound());
     }
 
     @Test
@@ -515,6 +592,10 @@ class MusicApiRegressionTest {
             mvc.perform(put("/tracks/{id}/like", id).header(HttpHeaders.AUTHORIZATION, auth))
                     .andExpect(status().isNoContent());
         }
+        mvc.perform(get("/tracks/{id}/like", first.getId()).header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.liked").value(true));
+        mvc.perform(get("/tracks/{id}/like", first.getId()).header(HttpHeaders.AUTHORIZATION, authorizationFor(other)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.liked").value(false));
         mvc.perform(get("/tracks/likes").param("size", "1").header(HttpHeaders.AUTHORIZATION, auth))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].track.id").value(second.getId()))
                 .andExpect(jsonPath("$.hasNext").value(true));
@@ -536,7 +617,9 @@ class MusicApiRegressionTest {
         var owner = users.save(user(null, "privacy-owner@example.com", "privacy-owner"));
         var other = users.save(user(null, "privacy-other@example.com", "privacy-other"));
         var playlist = playlists.save(playlist(null, "Private", false, owner));
-        addTrackLink(playlist, "Private track", 1);
+        var link = addTrackLink(playlist, "Private track", 1);
+        link.getTrack().setUploadedBy(owner);
+        link.getTrack().setUserUploaded(true);
         flushAndClear();
         String ownerAuth = authorizationFor(owner);
         String otherAuth = authorizationFor(other);
@@ -545,7 +628,9 @@ class MusicApiRegressionTest {
         mvc.perform(get("/playlist/{id}", playlist.getId())).andExpect(status().isUnauthorized());
         mvc.perform(jsonPost("/playlist/find", query)).andExpect(status().isUnauthorized());
         mvc.perform(get("/playlist/{id}", playlist.getId()).header(HttpHeaders.AUTHORIZATION, ownerAuth))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.canManage").value(true))
+                .andExpect(jsonPath("$.infoTracks[0].canEditTrack").value(true));
         mvc.perform(jsonPost("/playlist/find", query).header(HttpHeaders.AUTHORIZATION, ownerAuth))
                 .andExpect(status().isOk());
         mvc.perform(get("/playlist/{id}", playlist.getId()).header(HttpHeaders.AUTHORIZATION, otherAuth))

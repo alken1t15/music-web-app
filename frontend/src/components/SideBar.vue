@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import MediaImage from "./MediaImage.vue";
+import { DEFAULT_AVATAR } from "../constants/mediaImages";
+import { useGetCoverImage } from "../composables/usegetImageCover";
+import { onUnmounted, watch } from "vue";
 import { RouterLink } from "vue-router";
 import MobileUserMenu from "./MobileUserMenu.vue";
 import DropDownSideBar from "./DropDownSideBar.vue";
@@ -11,6 +15,12 @@ import { useClickOutside } from "../composables/useClickOutside";
 
 const playerStore = usePlayerStore();
 const userStore = useUserStore();
+const { coverImage, getCoverImage, cleanUp } = useGetCoverImage();
+watch(() => userStore.currentUser?.img, (filename) => {
+  if (filename) void getCoverImage(filename);
+  else cleanUp();
+}, { immediate: true });
+onUnmounted(cleanUp);
 const { isDropDownOpen, toggleDropDown } = useDropDown();
 
 const navItems = [
@@ -24,6 +34,9 @@ const navItems = [
     to: "/collection",
     icon: "collection",
   },
+  { name: "Поиск", to: "/search", icon: "search" },
+  { name: "Мои загрузки", to: "/collection/uploads", icon: "upload" },
+  { name: "История", to: "/history", icon: "about" },
 ];
 
 const sidebarDropDownRef = ref<HTMLElement | null>(null);
@@ -34,14 +47,14 @@ useClickOutside(sidebarDropDownRef, () => {
 </script>
 
 <template>
-  <aside class="sidebar max-md:w-full max-md:p-2 h-full flex flex-col">
+  <aside class="sidebar h-full flex flex-col max-md:w-full max-md:flex-row max-md:items-center max-md:gap-2 max-md:p-2">
     <RouterLink to="/">
-      <div class="mt-7.5 flex justify-center items-center">
+      <div class="mt-7.5 flex justify-center items-center max-md:mt-0">
         <svg
           width="48px"
           height="48px"
           viewBox="0 0 1024 1024"
-          class="icon"
+          class="icon max-md:size-8"
           version="1.1"
           xmlns="http://www.w3.org/2000/svg"
         >
@@ -85,10 +98,10 @@ useClickOutside(sidebarDropDownRef, () => {
       </div>
     </RouterLink>
 
-    <div class="flex flex-col flex-1">
-      <nav class="mt-4 flex-1">
-        <ul class="flex flex-col gap-y-3">
-          <li class="py-1 px-5" v-for="item in navItems">
+    <div class="flex min-w-0 flex-1 flex-col max-md:flex-row max-md:items-center">
+      <nav class="mt-4 min-w-0 flex-1 max-md:mt-0 max-md:overflow-x-auto">
+        <ul class="flex flex-col gap-y-3 max-md:w-max max-md:flex-row max-md:gap-1">
+          <li class="px-5 py-1 max-md:px-2" v-for="item in navItems">
             <RouterLink
               :to="item.to"
               class="flex gap-2 items-center text-[var(--dark-theme-third)] hover:text-white transition-colors duration-300"
@@ -107,13 +120,13 @@ useClickOutside(sidebarDropDownRef, () => {
           @click="toggleDropDown"
         >
           <div>
-            <img
-              class="w-10 h-10 rounded-full object-cover"
-              src="https://stevivor.com/wp-content/uploads/2014/12/Ciri_final_1418728892-scaled.webp"
+            <MediaImage
+              class="w-10 h-10 rounded-full bg-gray-300 object-cover"
+              :src="coverImage" :fallback="DEFAULT_AVATAR"
             />
           </div>
 
-          <p>{{ userStore.currentUser?.name }}</p>
+          <p class="max-md:hidden">{{ userStore.currentUser?.name }}</p>
         </div>
 
         <div class="max-md:hidden">

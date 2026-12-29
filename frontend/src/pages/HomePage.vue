@@ -9,13 +9,19 @@ import ModalEditingPlaylist from "../components/ModalEditingPlaylist.vue";
 import { useModalStore } from "../stores/ModalStore";
 import ModalAddTrackToPlaylist from "../components/ModalAddTrackToPlaylist.vue";
 import MobilePlayerBar from "../components/MobilePlayerBar.vue";
-import { onUnmounted } from "vue";
+import { onMounted, onUnmounted } from "vue";
 import { usePlayerStore } from "../stores/PlayerStore";
 
 const modalStore = useModalStore();
 const playerStore = usePlayerStore();
 
+onMounted(() => {
+  window.addEventListener("pagehide", playerStore.rememberReloadPosition);
+  void playerStore.restorePlayback();
+});
+
 onUnmounted(() => {
+  window.removeEventListener("pagehide", playerStore.rememberReloadPosition);
   playerStore.clearTrack();
 });
 </script>
@@ -74,6 +80,7 @@ onUnmounted(() => {
     }
 
     @media (max-width: 767px) {
+      grid-template-rows: minmax(0, 1fr) auto auto;
       grid-template-areas:
         "content content"
         "player player"

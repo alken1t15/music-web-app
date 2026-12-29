@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MediaImage from "./MediaImage.vue";
 import getIcon from '../utils/getIcon';
 
 
@@ -27,11 +28,11 @@ const emit = defineEmits<{
     </div>
 
 
-      <img
-        class="flex justify-center items-center  rounded-lg object-cover w-32 h-32"
-        v-if="!previewImage && isEditing"
-        :src="coverTrack">
-    </img>
+    <MediaImage
+      v-if="!previewImage && isEditing"
+      class="w-32 h-32 rounded-lg object-cover"
+      :src="coverTrack"
+    />
 
     <img
       v-if="previewImage"

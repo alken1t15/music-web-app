@@ -65,7 +65,9 @@ class ServiceAuthTest {
 
         ArgumentCaptor<Playlists> playlistCaptor = ArgumentCaptor.forClass(Playlists.class);
         verify(repositoryPlaylist).save(playlistCaptor.capture());
-        assertThat(playlistCaptor.getValue().getTitle()).isEqualTo("Favorite");
+        assertThat(playlistCaptor.getValue().getTitle()).isEqualTo("Понравившиеся");
+        assertThat(playlistCaptor.getValue().getCoverUrl()).isEqualTo("default.png");
+        assertThat(playlistCaptor.getValue().isFavorites()).isTrue();
         assertThat(playlistCaptor.getValue().getIsPublic()).isFalse();
         assertThat(playlistCaptor.getValue().getUser()).isSameAs(userCaptor.getValue());
     }

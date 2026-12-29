@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 
@@ -35,6 +36,7 @@ public class ServiceAuth {
      * Registers a new user and creates the default "Favorite" playlist.
      * Email and username are checked separately so the API can return field-specific validation errors.
      */
+    @Transactional
     public ResponseEntity<String> register(UserRegisterDTO userAuthDTO) {
         userAuthDTO.setPassword(passwordEncoder.encode(userAuthDTO.getPassword()));
         User userIsHave = repositoryUser.findByEmail(userAuthDTO.getEmail()).orElse(null);
@@ -53,7 +55,8 @@ public class ServiceAuth {
         repositoryUser.save(user);
 
         // Every new account starts with a private default playlist for favorite tracks.
-        Playlists playlist = new Playlists("Favorite", false, "favorite.png", LocalDate.now(), user);
+        Playlists playlist = new Playlists("Понравившиеся", false, "default.png", LocalDate.now(), user);
+        playlist.setFavorites(true);
         repositoryPlaylists.save(playlist);
         LOGGER.info("Зарегистрирован новый пользователь c username: {}", userAuthDTO.getUsername());
         return ResponseEntity.ok("Пользователь зарегистрирован");

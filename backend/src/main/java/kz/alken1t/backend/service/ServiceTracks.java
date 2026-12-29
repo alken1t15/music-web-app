@@ -2,6 +2,7 @@ package kz.alken1t.backend.service;
 
 import kz.alken1t.backend.dto.LikedTracksResponse;
 import kz.alken1t.backend.dto.TracksDTO;
+import kz.alken1t.backend.dto.UploadsResponse;
 import kz.alken1t.backend.entity.TrackLike;
 import kz.alken1t.backend.entity.TrackLikeId;
 import kz.alken1t.backend.entity.Tracks;
@@ -52,6 +53,18 @@ public class ServiceTracks {
     }
 
     @Transactional(readOnly = true)
+    public TracksDTO visibleTrack(Long trackId, User user) {
+        return tracks.findVisibleByIds(List.of(trackId), user.getEmail()).stream().findFirst()
+                .map(ServiceTracks::toDto).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    @Transactional(readOnly = true)
+    public UploadsResponse ownUploads(User user, String query, int page, int size) {
+        var slice = tracks.findOwnUploads(user.getId(), query, PageRequest.of(page, size));
+        return new UploadsResponse(slice.map(ServiceTracks::toDto).getContent(), page, size, slice.hasNext());
+    }
+
+    @Transactional(readOnly = true)
     public List<TracksDTO> recommendations(Long userId, int limit) {
         return tracks.recommend(userId, limit).stream().map(ServiceTracks::toDto).toList();
     }
@@ -95,8 +108,8 @@ public class ServiceTracks {
         cleanup.enqueueIfUnused(previousCover);
     }
 
-    private boolean canManageUpload(Tracks track, User user) {
-        return track.isUserUploaded() && track.getUploadedBy() != null
+    static boolean canManageUpload(Tracks track, User user) {
+        return user != null && track.isUserUploaded() && track.getUploadedBy() != null
                 && track.getUploadedBy().getId().equals(user.getId());
     }
 
@@ -114,6 +127,12 @@ public class ServiceTracks {
         tracks.flush();
         cleanup.enqueueIfUnused(track.getAudioUrl());
         cleanup.enqueueIfUnused(track.getCoverUrl());
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isLiked(Long trackId, User user) {
+        return tracks.isVisible(trackId, user.getEmail())
+                && likes.existsById(new TrackLikeId(user.getId(), trackId));
     }
 
     @Transactional

@@ -56,6 +56,13 @@ public interface RepositoryTracks extends JpaRepository<Tracks, Long> {
             """, nativeQuery = true)
     List<Tracks> recommend(Long userId, int limit);
 
+    @Query("""
+            select t from Tracks t where t.uploadedBy.id = :userId and t.isUserUploaded = true
+                and (:query = '' or locate(lower(:query), lower(t.title)) > 0)
+            order by t.id desc
+            """)
+    Slice<Tracks> findOwnUploads(Long userId, String query, Pageable pageable);
+
     List<Tracks> findAllByAlbumId(Long id);
 
     Optional<Tracks> findByUploadedByIdAndAudioSha256(Long userId, String audioSha256);

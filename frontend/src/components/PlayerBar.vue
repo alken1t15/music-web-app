@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MediaImage from "./MediaImage.vue";
 import { usePlayerStore } from "../stores/PlayerStore";
 import { useGetCoverImage } from "../composables/usegetImageCover";
 import TitleBase from "./TitleBase.vue";
@@ -7,6 +8,7 @@ import { onMounted, watch, computed, onUnmounted } from "vue"; // Добавил
 import { formatTime } from "../utils/formatTime";
 import RangeInput from "./RangeInput.vue";
 import PlayerBarSkeleton from "./PlayerBarSkeleton.vue";
+import LikeTrackButton from "./LikeTrackButton.vue";
 import getIcon from "../utils/getIcon";
 
 const player = usePlayerStore();
@@ -58,9 +60,9 @@ onUnmounted(() => {
         <!-- Трек -->
         <figure class="flex items-center gap-3 min-w-0 max-md:flex-1">
           <div class="shrink-0">
-            <img
+            <MediaImage
               class="w-15 h-15 rounded object-cover"
-              :src="coverImage ? coverImage : '/favorite.jpg'"
+              :src="coverImage"
               :alt="`Cover image for ${player.currentTrack?.title}`"
             />
           </div>
@@ -111,7 +113,7 @@ onUnmounted(() => {
 
             <button
               @click.stop="player.toggleLooping"
-              class="cursor-pointer max-md:hidden"
+              class="grid size-7 cursor-pointer place-items-center max-md:hidden"
               aria-label="Toggle loop"
             >
               <component
@@ -124,6 +126,7 @@ onUnmounted(() => {
                 ]"
               ></component>
             </button>
+            <LikeTrackButton class="max-md:hidden" :track-id="player.currentTrack.id" />
           </div>
 
           <!-- Прогресс -->

@@ -59,9 +59,11 @@ public class ServicePlaylist {
     }
 
     static boolean canView(Playlists playlist, User viewer) {
-        return Boolean.TRUE.equals(playlist.getIsPublic())
-                || (viewer != null && playlist.getUser() != null
-                && playlist.getUser().getId().equals(viewer.getId()));
+        return Boolean.TRUE.equals(playlist.getIsPublic()) || isOwner(playlist, viewer);
+    }
+
+    private static boolean isOwner(Playlists playlist, User viewer) {
+        return viewer != null && playlist.getUser() != null && playlist.getUser().getId().equals(viewer.getId());
     }
 
     /**
@@ -72,12 +74,14 @@ public class ServicePlaylist {
         if (playlist == null || !canView(playlist, viewer)) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Плейлист не был найден по id");
         }
-        PlaylistDTO playlistDTO = new PlaylistDTO(playlist.getId(), playlist.getTitle(), playlist.getCoverUrl(), playlist.getCreatedAt());
+        PlaylistDTO playlistDTO = toPlaylistDto(playlist);
+        playlistDTO.setCanManage(isOwner(playlist, viewer));
         List<PlaylistTracksDTO> playlistTracks = new ArrayList<>();
         List<PlaylistTracks> links = playlist.getPlaylistTracks() == null ? List.of() : playlist.getPlaylistTracks();
         for (PlaylistTracks playlistTrack : links.stream().sorted(PlaylistTracks.BY_POSITION).toList()) {
             PlaylistTracksDTO playlistTracksDTO = new PlaylistTracksDTO(playlistTrack.getAddedAt(), playlistTrack.getTrackOrder());
             playlistTracksDTO.setPlaylistTrackId(playlistTrack.getId());
+            playlistTracksDTO.setCanEditTrack(ServiceTracks.canManageUpload(playlistTrack.getTrack(), viewer));
             playlistTracksDTO.setTrack(new TracksDTO(playlistTrack.getTrack().getId(), playlistTrack.getTrack().getTitle(), playlistTrack.getTrack().getDurationSec(), playlistTrack.getTrack().getAudioUrl(), playlistTrack.getTrack().getCoverUrl()));
             playlistTracks.add(playlistTracksDTO);
         }
@@ -208,12 +212,18 @@ public class ServicePlaylist {
      * Returns a lightweight playlist DTO by id.
      * Used by saved-playlist mapping to avoid exposing JPA entities outside the service layer.
      */
+    private PlaylistDTO toPlaylistDto(Playlists playlist) {
+        var dto = new PlaylistDTO(playlist.getId(), playlist.getTitle(), playlist.getCoverUrl(), playlist.getCreatedAt());
+        dto.setFavorites(playlist.isFavorites());
+        return dto;
+    }
+
     public PlaylistDTO findByPlaylistId(Long id) {
         Playlists playlist = repositoryplaylist.findById(id).orElse(null);
         if (playlist == null) {
             return null;
         }
-        return new PlaylistDTO(playlist.getId(), playlist.getTitle(), playlist.getCoverUrl(), playlist.getCreatedAt());
+        return toPlaylistDto(playlist);
     }
 
 
@@ -229,7 +239,7 @@ public class ServicePlaylist {
         playlists.sort((p1, p2) -> p1.getCreatedAt().compareTo(p2.getCreatedAt()));
         List<PlaylistDTO> playlistDTO = new ArrayList<>();
         for (Playlists playlist : playlists) {
-            playlistDTO.add(new PlaylistDTO(playlist.getId(), playlist.getTitle(), playlist.getCoverUrl(), playlist.getCreatedAt()));
+            playlistDTO.add(toPlaylistDto(playlist));
 
         }
         return playlistDTO;

@@ -38,6 +38,8 @@ public class SecurityConfig {
                         .requestMatchers(request -> request.getDispatcherType() == DispatcherType.ASYNC
                                 && "GET".equals(request.getMethod())
                                 && request.getRequestURI().equals(request.getContextPath() + "/history/export")).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/file/stream/*").permitAll()
+                        .requestMatchers(HttpMethod.HEAD, "/file/stream/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/admin/files/cleanup").hasRole("admin")
                         .anyRequest().authenticated()
                 )

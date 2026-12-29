@@ -8,9 +8,13 @@ export interface Playlist {
   title: string;
   user: null;
   tracks: PlaylistItem[];
+  canManage?: boolean;
+  favorites?: boolean;
 }
 
 export interface PlaylistItem {
+  playlistTrackId: number;
+  canEditTrack?: boolean;
   addedAt: string;
   track: Track;
   trackOrder: null;

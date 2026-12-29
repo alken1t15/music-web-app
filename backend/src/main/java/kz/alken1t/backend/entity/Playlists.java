@@ -18,6 +18,8 @@ public class Playlists implements Comparable<Playlists> {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String title;
+    @Column(name = "favorites", nullable = false)
+    private boolean favorites;
     @Column(name = "is_public")
     private Boolean isPublic;
     @Column(name = "cover_url")

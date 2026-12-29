@@ -25,7 +25,7 @@ public class Tracks {
     private double  durationSec;
     //Номер трека в альбоме
     @Column(name = "track_number")
-    private int trackNumber;
+    private Integer trackNumber;
     //Ссылка на аудиофайл
     @Column(name = "audio_url")
     private String audioUrl;

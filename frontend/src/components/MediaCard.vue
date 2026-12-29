@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MediaImage from "./MediaImage.vue";
 import { type Playlist } from "../types/interfaces";
 
 const props = defineProps<{
@@ -9,7 +10,7 @@ const props = defineProps<{
 <template>
   <router-link
     class="flex flex-col gap-2"
-    :to="{
+    :to="item.favorites ? '/collection/likes' : {
       name: 'playlist',
       params: {
         playlistId: item.id,
@@ -17,7 +18,7 @@ const props = defineProps<{
     }"
   >
     <div>
-      <img
+      <MediaImage
         class="bg-gray-700 aspect-square object-cover rounded-lg hover:scale-105 transition-transform duration-600 ease-in-out"
         :src="covers[item.id]"
       />

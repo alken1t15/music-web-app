@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 public class PlaylistTracksDTO {
     private Long playlistTrackId;
+    private boolean canEditTrack;
     private TracksDTO track;
     private LocalDateTime addedAt;
     private Integer trackOrder;

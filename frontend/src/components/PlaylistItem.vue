@@ -1,17 +1,17 @@
 <script setup lang="ts">
+import MediaImage from "./MediaImage.vue";
 import TitleBase from "./TitleBase.vue";
 import { useModalStore } from "../stores/ModalStore";
 import { usePlaylistStore } from "../stores/PlaylistStore";
 
 import { useRoute, useRouter } from "vue-router";
-import { computed, onMounted, ref, onUnmounted, watch } from "vue";
+import { computed, ref, onUnmounted, watch } from "vue";
 
 import { useGetCoverImage } from "../composables/usegetImageCover";
 import TrackList from "./TrackList.vue";
 import PlaylistItemSkeleton from "./PlaylistItemSkeleton.vue";
 
 import getIcon from "../utils/getIcon";
-import { useLoadingStore } from "../stores/LoadingStore";
 import BaseInput from "./BaseInput.vue";
 import DropDownMediaOptions from "./DropDownMediaOptions.vue";
 import { useDropDown } from "../composables/useDropDown";
@@ -19,18 +19,18 @@ import { usePlayerStore } from "../stores/PlayerStore";
 import { useClickOutside } from "../composables/useClickOutside";
 import EmptyMediaCard from "./EmptyMediaCard.vue";
 import NoSearchResult from "./NoSearchResult.vue";
+import ModalEditingTrack from "./ModalEditingTrack.vue";
+import type { Track } from "../types/interfaces";
 
 const modalStore = useModalStore();
 const playlistStore = usePlaylistStore();
 const { coverImage, getCoverImage, cleanUp } = useGetCoverImage();
-// const { isLoading } = useLoading();
-const loadingStore = useLoadingStore();
 const { isDropDownOpen, toggleDropDown } = useDropDown();
 const playerStore = usePlayerStore();
 
 const router = useRouter();
 const route = useRoute();
-const playlistId = Number(route.params.playlistId);
+const playlistId = computed(() => Number(route.params.playlistId));
 
 const isActivePlaylist = computed(() => {
   const currentTrack = playerStore.currentTrack;
@@ -42,27 +42,11 @@ const isActivePlaylist = computed(() => {
   return tracks.some((track) => track.id === currentTrack.id);
 });
 
-const tracks = computed(() => playlistStore.getTracks);
+const tracks = computed(() => playlistStore.visibleTracks);
 const isSearchActive = computed(() => querySearchTrack.value.trim() !== "");
 
-const handlegetCoverImage = () => {
-  if (playlistStore.playlist) {
-    getCoverImage(playlistStore.playlist.coverUrl);
-  }
-};
-
-const handleFetchPlaylist = async () => {
-  if (!playlistId || isNaN(playlistId)) {
-    console.error("Некорректный ID плейлиста:", playlistId);
-    router.push("/collection");
-    return;
-  }
-
-  await playlistStore.fetchPlaylist(playlistId);
-};
-
 const handlePlayFisrtTrack = () => {
-  const tracks = playlistStore.getTracks;
+  const tracks = playlistStore.visibleTracks;
 
   if (tracks.length === 0) return;
 
@@ -74,16 +58,25 @@ const handlePlayFisrtTrack = () => {
 };
 
 const querySearchTrack = ref("");
+const trackToEdit = ref<Track | null>(null);
+const changingOrder = ref(false);
 
-const findTrack = computed(() => {
-  return {
-    id: playlistId,
-    title: querySearchTrack.value,
-  };
-});
+const editIsAllowed = (id: number) =>
+  playlistStore.playlist?.tracks.some(link => link.track.id === id && link.canEditTrack);
 
-const handleSearchTrack = async (): Promise<void> => {
-  await playlistStore.findTrackInPlaylist(findTrack.value);
+const changePlaylist = async (action: () => Promise<void>) => {
+  if (changingOrder.value) return;
+  changingOrder.value = true;
+  try {
+    await action();
+  } finally {
+    changingOrder.value = false;
+  }
+};
+
+const trackSaved = (track: Track) => {
+  if (playerStore.currentTrackId === track.id) playerStore.setCurrentTrack(track);
+  trackToEdit.value = null;
 };
 
 const plOptionsRef = ref<HTMLElement | null>(null);
@@ -92,31 +85,46 @@ useClickOutside(plOptionsRef, () => {
   isDropDownOpen.value = false;
 });
 
-onMounted(async () => {
-  await handleFetchPlaylist();
-  handlegetCoverImage();
-});
+watch(playlistId, (id) => {
+  querySearchTrack.value = "";
+  trackToEdit.value = null;
+  playlistStore.resetSearch();
+  isDropDownOpen.value = false;
+  modalStore.closeModal();
+  if (!Number.isSafeInteger(id) || id < 1) {
+    void router.replace("/collection");
+    return;
+  }
+  void playlistStore.fetchPlaylist(id);
+}, { immediate: true });
+
+watch(() => playlistStore.playlist?.coverUrl, (path) => {
+  if (path) void getCoverImage(path);
+  else cleanUp();
+}, { immediate: true });
+
+watch(querySearchTrack, (title) => {
+  void playlistStore.findTrackInPlaylist(playlistId.value, title);
+}, { flush: "sync" });
 
 onUnmounted(() => {
   cleanUp();
-});
-
-watch(querySearchTrack, () => {
-  handleSearchTrack();
+  playlistStore.resetSearch();
 });
 </script>
 
 <template>
-  <PlaylistItemSkeleton v-if="loadingStore.isLoading" />
+  <PlaylistItemSkeleton v-if="playlistStore.isLoading" />
+  <p v-else-if="playlistStore.loadError" role="alert">{{ playlistStore.loadError }}</p>
 
-  <div v-else class="flex flex-col gap-5 min-w-0 max-md:gap-2">
+  <div v-else-if="playlistStore.playlist?.id === playlistId" class="flex flex-col gap-5 min-w-0 max-md:gap-2">
     <div
       class="flex gap-x-4 max-md:gap-x-4 max-md:flex-row max-md:items-start max-sm:flex-col max-sm:items-center max-sm:gap-4"
     >
       <div>
-        <img
+        <MediaImage
           class="w-50 h-50 rounded-lg object-cover flex-shrink-0"
-          :src="coverImage ? coverImage : '/favorite.jpg'"
+          :src="coverImage"
         />
       </div>
 
@@ -126,9 +134,9 @@ watch(querySearchTrack, () => {
         <span class="text-sm font-medium text-(--dark-theme-forth)"
           >Плейлист</span
         >
-<TitleBase
+        <TitleBase
           size="h1"
-          class="truncate max-sm:text-center max-sm:text-4xl"
+          class="truncate pb-2 leading-[1.25]! max-sm:text-center max-sm:text-4xl"
         >
           {{ playlistStore.playlist?.title }}
         </TitleBase>
@@ -202,11 +210,35 @@ watch(querySearchTrack, () => {
 
     <!---Если треков нету в плейлисте-->
 
-    <NoSearchResult v-if="isSearchActive && tracks.length === 0" />
+    <p v-if="playlistStore.isSearching" role="status">Поиск…</p>
+    <p v-else-if="playlistStore.searchError" role="alert">{{ playlistStore.searchError }}</p>
+    <NoSearchResult v-else-if="isSearchActive && tracks.length === 0" />
 
     <EmptyMediaCard v-else-if="tracks.length === 0" />
 
     <!-- Треки -->
-    <TrackList v-else :tracks="tracks" />
+    <TrackList v-else :tracks="tracks">
+      <template #actions="{ track, index }">
+        <details v-if="editIsAllowed(track.id) || (playlistStore.playlist?.canManage && !isSearchActive)"
+          class="relative">
+          <summary class="cursor-pointer list-none px-2" :aria-label="`Действия для ${track.title}`">⋯</summary>
+          <div class="absolute right-0 z-10 grid min-w-44 gap-1 rounded-lg bg-(--dark-theme-secondary) p-2 text-left">
+            <button v-if="editIsAllowed(track.id)" type="button" @click="trackToEdit = track">Редактировать</button>
+            <template v-if="playlistStore.playlist?.canManage && !isSearchActive">
+              <button type="button" :disabled="changingOrder || index === 0"
+                @click="changePlaylist(() => playlistStore.moveTrackLink(playlistId, index, -1))">Выше</button>
+              <button type="button" :disabled="changingOrder || index === tracks.length - 1"
+                @click="changePlaylist(() => playlistStore.moveTrackLink(playlistId, index, 1))">Ниже</button>
+              <button type="button" :disabled="changingOrder"
+                @click="changePlaylist(async () => {
+                  const link = playlistStore.playlist?.tracks[index];
+                  if (link) await playlistStore.removeTrackLink(playlistId, link.playlistTrackId);
+                })">Убрать из плейлиста</button>
+            </template>
+          </div>
+        </details>
+      </template>
+    </TrackList>
+    <ModalEditingTrack v-if="trackToEdit" :track="trackToEdit" @close="trackToEdit = null" @saved="trackSaved" />
   </div>
 </template>

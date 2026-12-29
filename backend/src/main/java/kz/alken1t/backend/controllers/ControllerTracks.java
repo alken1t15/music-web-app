@@ -7,8 +7,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import kz.alken1t.backend.dto.LikedTracksResponse;
 import kz.alken1t.backend.dto.TracksDTO;
+import kz.alken1t.backend.dto.UploadsResponse;
 
 import kz.alken1t.backend.service.ServiceTracks;
 import kz.alken1t.backend.service.ServiceUser;
@@ -28,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/tracks")
@@ -38,6 +41,20 @@ import java.util.List;
 public class ControllerTracks {
     private final ServiceTracks tracks;
     private final ServiceUser users;
+
+    @GetMapping("/{trackId}")
+    @Operation(summary = "Получить доступный трек")
+    public TracksDTO track(@PathVariable @Positive Long trackId) {
+        return tracks.visibleTrack(trackId, users.getUserFromAuthentication());
+    }
+
+    @GetMapping("/uploads")
+    @Operation(summary = "Мои загруженные треки, включая загрузки вне плейлистов")
+    public UploadsResponse uploads(@RequestParam(defaultValue = "") @Size(max = 100) String q,
+                                   @RequestParam(defaultValue = "0") @Min(0) @Max(1000000) int page,
+                                   @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return tracks.ownUploads(users.getUserFromAuthentication(), q.strip(), page, size);
+    }
 
     @PatchMapping(value = "/uploads/{trackId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Изменить название или обложку своей загрузки",
@@ -57,6 +74,12 @@ public class ControllerTracks {
     @ApiResponse(responseCode = "404", description = "Трек нельзя удалить от имени текущего пользователя")
     public void deleteUpload(@PathVariable @Positive Long trackId) {
         tracks.deleteUpload(trackId, users.getUserFromAuthentication());
+    }
+
+    @GetMapping("/{trackId}/like")
+    @Operation(summary = "Проверить, понравился ли трек текущему пользователю")
+    public Map<String, Boolean> isLiked(@PathVariable @Positive Long trackId) {
+        return Map.of("liked", tracks.isLiked(trackId, users.getUserFromAuthentication()));
     }
 
     @PutMapping("/{trackId}/like")

@@ -3,13 +3,12 @@ import { defineStore } from "pinia";
 import { useAuth } from "../composables/useAuth";
 import { computed, ref } from "vue";
 import api from "../services/apiInstance";
-import { type Playlist, type FindTrackInPlaylist } from "../types/interfaces";
+import { type Playlist, type Track } from "../types/interfaces";
 import { useRouter } from "vue-router";
 import { useUserStore } from "./UserStore";
 import { useModalStore } from "./ModalStore";
 import { useToast } from "../composables/useToast";
 import getErrorMessage from "../utils/getErrorMessage";
-import { useLoadingStore } from "./LoadingStore";
 
 export type DuplicateUpload = {
   code: "DUPLICATE_TRACK";
@@ -21,7 +20,6 @@ export const usePlaylistStore = defineStore("playlist", () => {
   const userStore = useUserStore();
   const modalStore = useModalStore();
 
-  const loadingStore = useLoadingStore();
   const { token } = useAuth();
 
   // строго типизируем массив ошибок
@@ -30,6 +28,23 @@ export const usePlaylistStore = defineStore("playlist", () => {
   const router = useRouter();
 
   const playlist = ref<Playlist | null>(null);
+  const isLoading = ref(false);
+  const loadError = ref("");
+  const isSearching = ref(false);
+  const searchError = ref("");
+  const searchResults = ref<Track[] | null>(null);
+  let playlistRequest = 0;
+  let searchController: AbortController | null = null;
+  let searchTitle = "";
+
+  const resetSearch = () => {
+    searchController?.abort();
+    searchController = null;
+    searchTitle = "";
+    searchResults.value = null;
+    searchError.value = "";
+    isSearching.value = false;
+  };
 
   const refreshAfterTrackAdded = async (id: number) => {
     if (playlist.value?.id === id) {
@@ -78,34 +93,34 @@ export const usePlaylistStore = defineStore("playlist", () => {
       userStore.fetchCurrentUser();
       modalStore.closeModal();
     } catch (error: unknown) {
-      const errorMessage = getErrorMessage(error);
-      console.log(errorMessage);
+      showError(getErrorMessage(error).message);
     }
   };
 
   const fetchPlaylist = async (id: number) => {
-    loadingStore.startLoading();
+    const request = ++playlistRequest;
+    if (playlist.value?.id !== id) {
+      playlist.value = null;
+      resetSearch();
+    }
+    isLoading.value = true;
+    loadError.value = "";
     try {
-      const { data } = await api.get(`playlist/${id}`, {
-        headers: {
-          Authorization: `Bearer ${token.value}`,
-        },
-      });
+      const { data } = await api.get<Omit<Playlist, "tracks"> & { infoTracks?: Playlist["tracks"] }>(`/playlist/${id}`);
+      if (request !== playlistRequest) return;
 
       const { infoTracks, ...rest } = data;
-
-      playlist.value = {
-        ...rest,
-        tracks: infoTracks,
-      };
-
-      // сохраняем в localstorage
-      localStorage.setItem("playlist_tracks", JSON.stringify(infoTracks));
+      playlist.value = { ...rest, tracks: infoTracks ?? [] };
+      if (searchTitle) void findTrackInPlaylist(id, searchTitle);
     } catch (error: unknown) {
-      const errorMessage = getErrorMessage(error);
-      console.log(errorMessage);
+      if (request !== playlistRequest) return;
+      playlist.value = null;
+      resetSearch();
+      loadError.value = getErrorMessage(error).status === 404
+        ? "Плейлист не найден или недоступен"
+        : "Не удалось загрузить плейлист";
     } finally {
-      loadingStore.stopLoading();
+      if (request === playlistRequest) isLoading.value = false;
     }
   };
 
@@ -124,8 +139,7 @@ export const usePlaylistStore = defineStore("playlist", () => {
 
       router.push("/collection");
     } catch (error: unknown) {
-      const errorMessage = getErrorMessage(error);
-      console.log(errorMessage);
+      showError(getErrorMessage(error).message);
     }
   };
 
@@ -144,68 +158,86 @@ export const usePlaylistStore = defineStore("playlist", () => {
       modalStore.closeModal();
       successMessage(`Плейлист успешно обновлен`);
     } catch (error: unknown) {
-      const errorMessage = getErrorMessage(error);
-      console.log(errorMessage);
+      showError(getErrorMessage(error).message);
     }
   };
 
-  const findTrackInPlaylist = async (track: FindTrackInPlaylist) => {
-    // Проверяем, пустой ли поиск
-    if (track.title.trim() === "") {
-      if (playlist.value) {
-        const stored = localStorage.getItem("playlist_tracks");
+  const findTrackInPlaylist = async (id: number, title: string) => {
+    resetSearch();
+    if (playlist.value?.id !== id || !title.trim()) return;
 
-        if (stored) {
-          playlist.value.tracks = JSON.parse(stored);
-          return;
-        }
-      }
-      return;
-    }
-
+    searchTitle = title.trim();
+    const controller = new AbortController();
+    searchController = controller;
+    isSearching.value = true;
     try {
-      const { data } = await api.post("/playlist/find", track, {
-        headers: {
-          Authorization: `Bearer ${token.value}`,
-        },
+      const { data } = await api.post<Track[]>("/playlist/find", { id, title: searchTitle }, {
+        signal: controller.signal,
       });
-
-      // Если playlist пришел верно после
-      // fetchplaylist
-      if (playlist.value) {
-        playlist.value = {
-          ...playlist.value,
-          tracks: data || [],
-        };
-      }
+      if (searchController === controller) searchResults.value = data;
     } catch (error: unknown) {
-      const errorMessage = getErrorMessage(error);
-      console.log(errorMessage);
-
-      if (errorMessage.status === 404) {
-        if (playlist.value) {
-          playlist.value.tracks = [];
-        }
-        return;
+      if (searchController !== controller) return;
+      if (getErrorMessage(error).status === 404) {
+        searchResults.value = [];
+      } else {
+        searchError.value = "Не удалось выполнить поиск";
       }
+    } finally {
+      if (searchController === controller) isSearching.value = false;
     }
   };
 
-  const getTracks = computed(() => {
-    const _tracks = playlist.value?.tracks ?? [];
+  const removeTrackLink = async (id: number, linkId: number) => {
+    try {
+      await api.delete(`/playlist/tracks/${id}/${linkId}`);
+      if (playlist.value?.id === id) await fetchPlaylist(id);
+    } catch (error: unknown) {
+      showError(getErrorMessage(error).message);
+    }
+  };
 
-    return _tracks.map((item) => {
-      if ("track" in item) {
-        return item.track;
-      }
+  const moveTrackLink = async (id: number, index: number, offset: number) => {
+    const current = playlist.value;
+    const target = index + offset;
+    if (current?.id !== id || index < 0 || index >= current.tracks.length
+        || target < 0 || target >= current.tracks.length) return;
+    const previous = current.tracks;
+    const reordered = [...previous];
+    const [link] = reordered.splice(index, 1);
+    if (!link) return;
+    reordered.splice(target, 0, link);
+    current.tracks = reordered;
+    try {
+      await api.put(`/playlist/tracks/${id}/order`, {
+        playlistTrackIds: reordered.map(({ playlistTrackId }) => playlistTrackId),
+      });
+    } catch (error: unknown) {
+      if (playlist.value === current) current.tracks = previous;
+      showError(getErrorMessage(error).message);
+    }
+  };
 
-      // если это уже сам трек → возвращаем как есть
-      return item;
-    });
-  });
+  const updateUpload = async (trackId: number, form: FormData) => {
+    const { data } = await api.patch<Track>(`/tracks/uploads/${trackId}`, form);
+    if (playlist.value) {
+      playlist.value.tracks = playlist.value.tracks.map(link =>
+        link.track.id === trackId ? { ...link, track: data } : link);
+      if (searchTitle) void findTrackInPlaylist(playlist.value.id, searchTitle);
+    }
+    return data;
+  };
+
+  const getTracks = computed(() => playlist.value?.tracks.map(({ track }) => track) ?? []);
+  const visibleTracks = computed(() => searchResults.value ?? getTracks.value);
 
   return {
     playlist,
+    isLoading,
+    loadError,
+    isSearching,
+    searchError,
+    resetSearch,
+    visibleTracks,
 
     createPlaylist,
     fetchPlaylist,
@@ -213,6 +245,9 @@ export const usePlaylistStore = defineStore("playlist", () => {
     editingPlaylist,
     addTrackToPlaylist,
     addExistingTrack,
+    removeTrackLink,
+    moveTrackLink,
+    updateUpload,
     findTrackInPlaylist,
     getTracks,
   };
